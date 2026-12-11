@@ -277,6 +277,33 @@ class SteamChecks(unittest.TestCase):
         log = b"CloudRedirect build 1\nInit failed: x\nCloudRedirect build 2\nHook ok\n"
         self.assertEqual(steam_check.cr_log_problems(log), [])
         self.assertEqual(len(steam_check.cr_log_problems(log + b"signature not found for y\n")), 1)
+        # What CloudRedirect 2.6 logs while working: none of it is a problem; a failed start still is.
+        fine = (b"[10:00:00][INFO] CloudRedirect build 2.6.6\n"
+                b"[10:00:01][INFO] Stats/achievement sync disabled (stats_sync_enabled=false) -- hooks not installed\n"
+                b"[10:00:01][INFO] [GamesPlayed] CCMInterface::Send signature not found -- playtime tracking disabled\n"
+                b"[10:00:01][ERR ] Could not resolve CUserRemoteStorage cloud-enabled slot\n"
+                b"[10:00:01][WARN] IsCloudEnabledForApp hook install failed (cloud toggle may not work)\n"
+                b"[10:00:02][INFO] [KvInjector] SigScan: could not resolve GOT base (ebx) for engine global\n"
+                b"[10:05:00][INFO] [Hook] FileDownload: ParseFromArray failed, keeping original\n")
+        self.assertEqual(steam_check.cr_log_problems(fine), [])
+        bad = fine + b"[10:06:00][ERR ] Caught signal during init - incompatible steamclient? Hooks NOT installed.\n"
+        self.assertEqual(len(steam_check.cr_log_problems(bad)), 1)
+        self.assertEqual(len(steam_check.cr_log_problems(fine + b"[10:06:00][ERR ] Init failed: x\n")), 1)
+
+    def test_backups_can_be_deleted(self):
+        c = steam_check.SteamCheck(self.user, self.state, proc=self.proc)
+        a = c.snapshot("one", force=True)
+        b = c.snapshot("two", force=True)
+        self.assertEqual(c.delete("../../etc")["ok"], False)
+        self.assertEqual(c.delete("20000101-000000")["ok"], False)
+        self.assertEqual(c.delete(a), {"ok": True, "error": None, "left": 1})
+        self.assertIn("snapshot_digest", c.state)          # the newest copy is still there
+        c.snapshot("three", force=True)
+        self.assertEqual(c.delete(None)["left"], 0)
+        self.assertEqual(c.snapshots(), [])
+        self.assertNotIn("snapshot_digest", c.state)       # so the next working check saves again
+        self.assertIsNotNone(c.snapshot("again"))
+        self.assertTrue(b)
 
     def test_hold_never_touches_a_foreign_cfg(self):
         c = steam_check.SteamCheck(self.user, self.state, proc=self.proc)
@@ -386,6 +413,14 @@ class Settings(unittest.TestCase):
         self.assertEqual(backup.load(p)["system"], system.defaults())
         backup.save(p, "2.12.0", {"a": 1}, {})
         self.assertNotIn("system", backup.load(p))
+        out = backup.delete(p)
+        self.assertFalse(out["exists"])
+        self.assertIsNone(out["error"])
+        self.assertIsNone(backup.delete(p)["error"])        # already gone is fine
+        with open(p, "w") as f:
+            f.write('{"kind": "something else"}')
+        self.assertTrue(backup.delete(p)["error"])          # not ours: left alone
+        self.assertTrue(os.path.exists(p))
 
 
 if __name__ == "__main__":

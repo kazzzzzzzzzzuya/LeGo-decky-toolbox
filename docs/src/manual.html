@@ -31,7 +31,7 @@
 <!-- ============================== COVER ============================== -->
 <section class="cover">
   <div class="top">
-    <div class="kicker">User manual · Version 1.0.9</div>
+    <div class="kicker">User manual · Version 1.0.10</div>
     <h1>Legion Go Toolbox</h1>
     <div class="sub">The Lenovo Legion Go's hardware controls in the Steam Quick Access menu: power and automatic TDP, fan, lights, battery, buttons and gyro.</div>
     <div class="tabs"><span>Home</span><span>Power</span><span>Fan</span><span>Lights</span><span>Controls</span><span>Gyro</span></div>
@@ -179,7 +179,7 @@
   <div class="note">The installer's steps are tested, but it has not been run on a Legion Go yet. A module that is already installed (Legion Center, Bazzite) is simply used.</div>
 
   <h2>Backup</h2>
-  <p><b>Back up settings</b> writes every setting and profile of the plugin - power and fan profiles, Smooth caps, lights, buttons, controller types, gyro tuning - to <code>legion-go-toolbox-backup.json</code> in your home folder. <b>Restore from backup</b> (select twice) replaces the current settings with it and applies them. Copy the file to another Legion Go to carry your setup over. The gyro's calibration is not part of it: calibrate once after restoring.</p>
+  <p><b>Back up settings</b> writes every setting and profile of the plugin - power and fan profiles, Smooth caps, lights, buttons, controller types, gyro tuning - to <code>legion-go-toolbox-backup.json</code> in your home folder. <b>Restore from backup</b> (select twice) replaces the current settings with it and applies them. <b>Delete backup</b> (select twice) removes the file; your current settings stay. Copy the file to another Legion Go to carry your setup over. The gyro's calibration is not part of it: calibrate once after restoring.</p>
 
   <h2>About</h2>
   <p><b>Reset hardware settings</b> returns Power, Fan, Lights, Battery and Controls to their defaults (all off, Steam Deck controller, default swap layout). It does not touch the gyro's calibration and tuning - those have their own reset in the gyro pages's advanced options.</p>
@@ -483,7 +483,7 @@
   <h2>Steam update check</h2>
   <p>For Steam client mods (SLSsteam, CloudRedirect, ASSella / Uran) that a Steam update can break. Every minute, and a minute after Steam starts, the plugin checks whether each installed mod is still loaded by the running Steam and whether its settings file reads correctly. A Steam client update restarts Steam, so you get a notification if one stopped working. The check only reads: nothing is loaded into Steam.</p>
   <ul>
-    <li><b>Settings backups</b>: SLSsteam's <code>config.yaml</code>, the ASSella / Uran library and CloudRedirect's settings are copied whenever everything works and they changed (the last 8 are kept), or with <b>Back up now</b>. <b>Restore a backup</b> puts them back (your current files are backed up first); restart Steam afterwards.</li>
+    <li><b>Settings backups</b>: SLSsteam's <code>config.yaml</code>, the ASSella / Uran library and CloudRedirect's settings are copied whenever everything works and they changed (the last 8 are kept), or with <b>Back up now</b>. <b>Restore a backup</b> puts them back (your current files are backed up first); restart Steam afterwards. <b>Delete a backup</b> or <b>Delete all backups</b> removes saved copies (asks first); a new one is saved the next time everything works.</li>
     <li><b>Hold Steam client updates</b> writes Valve's <code>steam.cfg</code> switch, so the Steam client stays on its build while your mods catch up. SteamOS updates are not affected. A <code>steam.cfg</code> you made yourself is never changed.</li>
   </ul>
   <p>A mod that no longer loads after an update needs its own update for the new Steam build; the check tells you which one.</p>

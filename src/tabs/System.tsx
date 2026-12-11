@@ -14,6 +14,7 @@ import {
   sleepClear,
   SleepEntry,
   steamCheck,
+  steamDelete,
   steamHold,
   steamRestore,
   SteamSnapshot,
@@ -142,6 +143,23 @@ export const SystemTab: FC<{ part?: "speakers" | "sleep" | "steam" }> = ({ part 
         onOK={async () => {
           const out = await steamRestore(s.name).catch((e) => ({ ok: false, restored: [], error: String(e) }));
           toast(out.ok ? "Restored. Restart Steam (Power → Restart Steam)." : `Restore: ${out.error}`);
+          await loadSnaps();
+        }}
+      />,
+    );
+  const askDelete = (s: SteamSnapshot | null) =>
+    showModal(
+      <ConfirmModal
+        strTitle={s ? `Delete the backup of ${s.created}?` : `Delete all ${snaps.length} backups?`}
+        strDescription={
+          s
+            ? `${s.reason} · ${s.files.join(", ")}`
+            : "Every saved copy of the Steam mods' settings is removed. Your current settings stay. A new backup is saved by itself the next time everything works."
+        }
+        strOKButtonText="Delete"
+        onOK={async () => {
+          const out = await steamDelete(s ? s.name : null).catch((e) => ({ ok: false, error: String(e), left: 0 }));
+          toast(out.ok ? (s ? "Backup deleted" : "All backups deleted") : `Delete: ${out.error}`);
           await loadSnaps();
         }}
       />,
@@ -371,6 +389,30 @@ export const SystemTab: FC<{ part?: "speakers" | "sleep" | "steam" }> = ({ part 
                     if (s) askRestore(s);
                   }}
                 />
+              </PanelSectionRow>
+            )}
+            {snaps.length > 0 && (
+              <PanelSectionRow>
+                <DropdownItem
+                  label="Delete a backup"
+                  strDefaultLabel="Choose one"
+                  rgOptions={snaps.map((s) => ({
+                    data: s.name,
+                    label: `${s.created}${s.steam ? ` · build ${s.steam}` : ""} · ${s.reason}`,
+                  }))}
+                  selectedOption={null}
+                  onChange={(o) => {
+                    const s = snaps.find((x) => x.name === o.data);
+                    if (s) askDelete(s);
+                  }}
+                />
+              </PanelSectionRow>
+            )}
+            {snaps.length > 1 && (
+              <PanelSectionRow>
+                <ButtonItem layout="below" onClick={() => askDelete(null)}>
+                  Delete all backups
+                </ButtonItem>
               </PanelSectionRow>
             )}
         </PanelSection>

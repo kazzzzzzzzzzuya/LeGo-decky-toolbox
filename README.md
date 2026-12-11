@@ -346,7 +346,7 @@ CloudRedirect: loaded with no errors in its log, whichever build, plus the
 time of its last sync), and
 notifies you when one stopped working after a Steam update. It only reads.
 Their settings files are backed up whenever everything works (last 8 kept)
-and can be restored from the tab. **Hold Steam client updates** writes Valve's
+and can be restored or deleted (one, or all) from the tab. **Hold Steam client updates** writes Valve's
 `steam.cfg` switch so the client stays on its build until your mods catch up;
 SteamOS updates are not affected, and a `steam.cfg` of your own is left alone.
 
