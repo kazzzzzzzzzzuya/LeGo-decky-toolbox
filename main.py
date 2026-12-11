@@ -208,6 +208,9 @@ class Plugin:
                          hub.get_settings(), gyro.get_settings(),
                          Plugin._system().get_settings())
 
+    async def delete_backup(self):
+        return await _bg(backup.delete, BACKUP_FILE)
+
     async def restore_settings(self):
         """Returns {"ok", "error", "settings", "gyro"}."""
         data = await _bg(backup.load, BACKUP_FILE)
@@ -272,6 +275,9 @@ class Plugin:
 
     async def steam_restore(self, name):
         return await _bg(Plugin._system().steam.restore, str(name))
+
+    async def steam_delete(self, name):
+        return await _bg(Plugin._system().steam.delete, None if name is None else str(name))
 
     async def steam_hold(self, on):
         system = Plugin._system()

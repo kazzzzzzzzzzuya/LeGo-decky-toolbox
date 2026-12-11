@@ -42,6 +42,20 @@ def save(path, version, toolbox, gyro, system=None):
         return dict(info(path), error="Could not write %s: %s" % (path, e))
 
 
+def delete(path):
+    """Remove the backup file (only a toolbox backup, or one too damaged to read)."""
+    data = load(path)
+    if data.get("error", "").startswith("That file is not"):
+        return dict(info(path), error="That file is not a Legion Go Toolbox backup, so it was left alone")
+    try:
+        os.remove(path)
+    except FileNotFoundError:
+        pass
+    except OSError as e:
+        return dict(info(path), error="Could not delete %s: %s" % (path, e))
+    return dict(info(path), error=None)
+
+
 def load(path):
     """The backup's content, or {"error": reason}."""
     try:

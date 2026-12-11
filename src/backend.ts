@@ -321,6 +321,7 @@ export interface BackupInfo {
 }
 export const backupInfo = callable<[], BackupInfo>("backup_info");
 export const backupSettings = callable<[], BackupInfo>("backup_settings");
+export const deleteBackup = callable<[], BackupInfo>("delete_backup");
 export const restoreSettings = callable<
   [],
   { ok: boolean; error: string | null; settings?: Settings; gyro?: GyroSettings }
@@ -399,6 +400,10 @@ export const steamSnapshotNow = callable<[], { ok: boolean; name: string | null;
 );
 export const steamRestore = callable<[name: string], { ok: boolean; restored: string[]; error: string | null }>(
   "steam_restore",
+);
+/** Deletes one Steam mods backup, or all of them when name is null. */
+export const steamDelete = callable<[name: string | null], { ok: boolean; error: string | null; left: number }>(
+  "steam_delete",
 );
 export const steamHold = callable<[on: boolean], { ok: boolean; error: string | null }>("steam_hold");
 export const sleepClear = callable<[], SystemState>("sleep_clear");

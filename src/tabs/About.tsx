@@ -2,7 +2,15 @@ import { ButtonItem, PanelSection, PanelSectionRow } from "@decky/ui";
 import { toaster } from "@decky/api";
 import { FC, useEffect, useState } from "react";
 
-import { acpiInstallStart, BackupInfo, backupInfo, backupSettings, resetSettings, restoreSettings } from "../backend";
+import {
+  acpiInstallStart,
+  BackupInfo,
+  backupInfo,
+  backupSettings,
+  deleteBackup,
+  resetSettings,
+  restoreSettings,
+} from "../backend";
 import { replaceGyroSettings, replaceSettings, useStore } from "../store";
 import { Info, PLUGIN_NAME } from "../ui";
 import type { Updates } from "../backend";
@@ -28,6 +36,7 @@ export const AboutSection: FC<{ updates: Updates | null; checking: boolean; chec
   const [backup, setBackup] = useState<BackupInfo | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [confirmRestore, setConfirmRestore] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   useEffect(() => {
     backupInfo().then(setBackup).catch(() => undefined);
   }, []);
@@ -41,6 +50,17 @@ export const AboutSection: FC<{ updates: Updates | null; checking: boolean; chec
       setNote(info.error ?? `Saved to ${info.path}`);
     } catch (e) {
       setNote(`Backup failed: ${e}`);
+    }
+  };
+  const onDelete = async () => {
+    setConfirmDelete(false);
+    setConfirmRestore(false);
+    try {
+      const info = await deleteBackup();
+      setBackup(info);
+      setNote(info.error ?? "Backup deleted.");
+    } catch (e) {
+      setNote(`Delete failed: ${e}`);
     }
   };
   const onRestore = async () => {
@@ -91,6 +111,17 @@ export const AboutSection: FC<{ updates: Updates | null; checking: boolean; chec
               onClick={() => (confirmRestore ? void onRestore() : setConfirmRestore(true))}
             >
               {confirmRestore ? "Yes, restore the backup" : "Restore from backup"}
+            </ButtonItem>
+          </PanelSectionRow>
+        )}
+        {backup?.exists && (
+          <PanelSectionRow>
+            <ButtonItem
+              layout="below"
+              description={confirmDelete ? "Select again to delete the backup file. Your current settings stay." : undefined}
+              onClick={() => (confirmDelete ? void onDelete() : setConfirmDelete(true))}
+            >
+              {confirmDelete ? "Yes, delete the backup" : "Delete backup"}
             </ButtonItem>
           </PanelSectionRow>
         )}

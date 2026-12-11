@@ -290,6 +290,21 @@ class SteamChecks(unittest.TestCase):
         self.assertEqual(len(steam_check.cr_log_problems(bad)), 1)
         self.assertEqual(len(steam_check.cr_log_problems(fine + b"[10:06:00][ERR ] Init failed: x\n")), 1)
 
+    def test_backups_can_be_deleted(self):
+        c = steam_check.SteamCheck(self.user, self.state, proc=self.proc)
+        a = c.snapshot("one", force=True)
+        b = c.snapshot("two", force=True)
+        self.assertEqual(c.delete("../../etc")["ok"], False)
+        self.assertEqual(c.delete("20000101-000000")["ok"], False)
+        self.assertEqual(c.delete(a), {"ok": True, "error": None, "left": 1})
+        self.assertIn("snapshot_digest", c.state)          # the newest copy is still there
+        c.snapshot("three", force=True)
+        self.assertEqual(c.delete(None)["left"], 0)
+        self.assertEqual(c.snapshots(), [])
+        self.assertNotIn("snapshot_digest", c.state)       # so the next working check saves again
+        self.assertIsNotNone(c.snapshot("again"))
+        self.assertTrue(b)
+
     def test_hold_never_touches_a_foreign_cfg(self):
         c = steam_check.SteamCheck(self.user, self.state, proc=self.proc)
         self.assertTrue(c.set_hold(True)["ok"])
@@ -398,6 +413,14 @@ class Settings(unittest.TestCase):
         self.assertEqual(backup.load(p)["system"], system.defaults())
         backup.save(p, "2.12.0", {"a": 1}, {})
         self.assertNotIn("system", backup.load(p))
+        out = backup.delete(p)
+        self.assertFalse(out["exists"])
+        self.assertIsNone(out["error"])
+        self.assertIsNone(backup.delete(p)["error"])        # already gone is fine
+        with open(p, "w") as f:
+            f.write('{"kind": "something else"}')
+        self.assertTrue(backup.delete(p)["error"])          # not ours: left alone
+        self.assertTrue(os.path.exists(p))
 
 
 if __name__ == "__main__":

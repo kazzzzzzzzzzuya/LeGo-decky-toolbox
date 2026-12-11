@@ -24,6 +24,7 @@ SNAPSHOTS_KEPT = 8
 MAX_FILE_BYTES = 2 << 20
 HOLD_CFG = "BootStrapperInhibitAll=enable\nBootStrapperForceSelfUpdate=disable\n"
 LOG_TAIL = 64 << 10
+SNAP_NAME = re.compile(r"^\d{8}-\d{6}(-\d+)?$")
 CR_PROBLEMS = re.compile(r"init failed|not installed|signature.*(fail|mismatch|not found)|"
                          r"could not (find|resolve)|hook.*fail", re.I)
 # Lines CR_PROBLEMS would catch that CloudRedirect (2.6+) logs while working fine: stats sync
@@ -307,9 +308,27 @@ class SteamCheck(object):
             shutil.rmtree(os.path.join(self.snap_dir, old["name"]), ignore_errors=True)
         return name
 
+    def delete(self, name=None):
+        """Delete one backup, or every one when name is None."""
+        names = [s["name"] for s in self.snapshots()]
+        if name is not None and (not SNAP_NAME.match(str(name)) or str(name) not in names):
+            return {"ok": False, "error": "Unknown backup", "left": len(names)}
+        gone = names if name is None else [str(name)]
+        for n in gone:
+            shutil.rmtree(os.path.join(self.snap_dir, n), ignore_errors=True)
+        left = self.snapshots()
+        failed = [n for n in gone if any(s["name"] == n for s in left)]
+        if not left or (names and names[0] in gone):
+            # The newest copy is gone: the next working check saves the current files again.
+            self.state.pop("snapshot_digest", None)
+            self._save_state()
+        if failed:
+            return {"ok": False, "error": "Could not delete %s" % ", ".join(failed), "left": len(left)}
+        return {"ok": True, "error": None, "left": len(left)}
+
     def restore(self, name):
         """Put a backup's files back where they came from."""
-        if not re.match(r"^\d{8}-\d{6}(-\d+)?$", str(name or "")):
+        if not SNAP_NAME.match(str(name or "")):
             return {"ok": False, "error": "Unknown backup"}
         base = os.path.join(self.snap_dir, name)
         try:
