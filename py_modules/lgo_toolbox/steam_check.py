@@ -26,6 +26,10 @@ HOLD_CFG = "BootStrapperInhibitAll=enable\nBootStrapperForceSelfUpdate=disable\n
 LOG_TAIL = 64 << 10
 CR_PROBLEMS = re.compile(r"init failed|not installed|signature.*(fail|mismatch|not found)|"
                          r"could not (find|resolve)|hook.*fail", re.I)
+# Lines CR_PROBLEMS would catch that CloudRedirect (2.6+) logs while working fine: stats sync
+# switched off, a single response it passes through untouched, optional extras it goes without.
+CR_HARMLESS = re.compile(r"stats_sync_enabled=false|ParseFromArray failed|playtime tracking disabled|"
+                         r"cloud toggle may not work|cloud-enabled slot|\[KvInjector\] SigScan", re.I)
 CR_SESSION = re.compile(r"cloudredirect build|lego fork", re.I)
 
 
@@ -78,7 +82,7 @@ def cr_log_problems(raw):
     for i, line in enumerate(lines):
         if CR_SESSION.search(line):
             start = i
-    return [line.strip()[:160] for line in lines[start:] if CR_PROBLEMS.search(line)][-3:]
+    return [line.strip()[:160] for line in lines[start:] if CR_PROBLEMS.search(line) and not CR_HARMLESS.search(line)][-3:]
 
 
 class SteamCheck(object):

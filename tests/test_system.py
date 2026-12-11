@@ -277,6 +277,18 @@ class SteamChecks(unittest.TestCase):
         log = b"CloudRedirect build 1\nInit failed: x\nCloudRedirect build 2\nHook ok\n"
         self.assertEqual(steam_check.cr_log_problems(log), [])
         self.assertEqual(len(steam_check.cr_log_problems(log + b"signature not found for y\n")), 1)
+        # What CloudRedirect 2.6 logs while working: none of it is a problem; a failed start still is.
+        fine = (b"[10:00:00][INFO] CloudRedirect build 2.6.6\n"
+                b"[10:00:01][INFO] Stats/achievement sync disabled (stats_sync_enabled=false) -- hooks not installed\n"
+                b"[10:00:01][INFO] [GamesPlayed] CCMInterface::Send signature not found -- playtime tracking disabled\n"
+                b"[10:00:01][ERR ] Could not resolve CUserRemoteStorage cloud-enabled slot\n"
+                b"[10:00:01][WARN] IsCloudEnabledForApp hook install failed (cloud toggle may not work)\n"
+                b"[10:00:02][INFO] [KvInjector] SigScan: could not resolve GOT base (ebx) for engine global\n"
+                b"[10:05:00][INFO] [Hook] FileDownload: ParseFromArray failed, keeping original\n")
+        self.assertEqual(steam_check.cr_log_problems(fine), [])
+        bad = fine + b"[10:06:00][ERR ] Caught signal during init - incompatible steamclient? Hooks NOT installed.\n"
+        self.assertEqual(len(steam_check.cr_log_problems(bad)), 1)
+        self.assertEqual(len(steam_check.cr_log_problems(fine + b"[10:06:00][ERR ] Init failed: x\n")), 1)
 
     def test_hold_never_touches_a_foreign_cfg(self):
         c = steam_check.SteamCheck(self.user, self.state, proc=self.proc)
