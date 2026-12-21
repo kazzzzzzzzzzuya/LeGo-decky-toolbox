@@ -90,6 +90,8 @@ export interface Settings {
         fgmod?: boolean;
       }
     >;
+    /** Capped games are locked to the screen's refreshes (pacing.py). */
+    lock: boolean;
   };
   fan: {
     enabled: boolean;
@@ -187,6 +189,8 @@ export interface HubStatus {
     choices: number[];
     active: boolean;
     measured: { fps: number | null; low: number | null } | null;
+    /** even: share of frames shown exactly as long as they should be (0-1). */
+    lock: { on: boolean; even: number | null; hz: number | null; gave_up: boolean; supported: boolean | null };
   };
   power: {
     profile_key: string;

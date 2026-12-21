@@ -4,7 +4,7 @@ import { FC, useEffect, useRef, useState } from "react";
 import { GiToolbox } from "react-icons/gi";
 
 import { menuState, onResume, onSuspend, setRunningApp } from "./backend";
-import { DOT, dotCss } from "./dot";
+import { DOT, dotCss, css } from "./dot";
 import { panel, usePanelVisible } from "./panel";
 import { flushWrites, load, refreshStatus, useStore } from "./store";
 import { watchCloudSaves } from "./tabs/CloudSaves";
@@ -105,7 +105,7 @@ const TAB_STYLES = `
   .lgo-toolbox-tabs .lgo-back .DialogButton.gpfocus .lgo-back-arrow { background: ${DOT.text}; color: #000; border: 2px solid ${DOT.red}; }
   .lgo-toolbox-tabs .lgo-back .dot-title { font-size: 16px; line-height: 1.1; text-transform: uppercase; }
   /* Steam's section titles and the theme's group labels look the same and start where the rows do. */
-  ${[quickAccessControlsClasses?.PanelSectionTitle && `.lgo-toolbox-tabs .${quickAccessControlsClasses.PanelSectionTitle}`,
+  ${[quickAccessControlsClasses?.PanelSectionTitle && `.lgo-toolbox-tabs ${css(quickAccessControlsClasses.PanelSectionTitle)}`,
     '.lgo-toolbox-tabs [class*="_PanelSectionTitle_"]', ".lgo-toolbox-tabs .lgo-group"].filter(Boolean).join(", ")} {
     font-size: 11px !important;
     font-weight: 600 !important;

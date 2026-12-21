@@ -165,8 +165,18 @@ Frame rate cap**. The plugin then:
   use (lsfg-vk's `~/lsfg`, `gamemoderun`, ...) keep working; your own launch
   options are kept, and switching off removes exactly what was added.
 - switches the screen to a refresh rate the cap divides evenly while the game
-  runs (60 fps: 60 Hz, 72 fps: 144 Hz), with gamescope's own limiter left
-  off, and hands the refresh rate back when the game closes.
+  runs (60 fps: 60 Hz, 72 fps: 144 Hz), and hands the refresh rate back when
+  the game closes;
+- **locks the frames to the screen** (gamescope 3.17, or 3.16.30.2, and newer).
+  A limiter's clock and the screen's slowly drift past each other; while they
+  cross, a perfect 72 fps still shows some frames for one refresh and others
+  for three. Once the game has held its cap for some seconds, the plugin
+  measures the screen's real rate, sets the cap a hair below it and has
+  gamescope release every frame on the screen's own refreshes. *Now* shows the
+  share of frames shown evenly. If the lock does not help a game it switches
+  itself off until the next start. It adds about half a frame of
+  input lag (7 ms at 72 fps):
+  **Lock to the screen** on the same page turns it off.
 - makes Auto TDP aim at that cap and judge the slowest frames, not only the
   average, so it never cuts power into stutter. Unevenness the screen causes
   itself (90 fps at 144 Hz) is not counted, and unevenness a few more watts

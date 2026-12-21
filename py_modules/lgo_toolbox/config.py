@@ -63,7 +63,8 @@ def defaults():
         # "fps" is the game's own cap; "fg" the frame-generation multiplier
         # (0 = follow lsfg-vk's settings, 1 = none, 2-4 = fixed), so the
         # screen shows fps * multiplier.
-        "smooth": {"games": {}},
+        # lock: capped games are locked to the screen's refreshes (pacing.py)
+        "smooth": {"games": {}, "lock": True},
         # Battery playtime per game: {appid: {"hours", "floor", "allow_fg",
         # "name", "played_s", "last_pct"}}; "learned": what each game draws
         # per power limit, {appid: {tdp: [watts, fps_ok]}}.
@@ -219,6 +220,8 @@ def sanitize(data):
                     d["learned"][key] = {"tdp": tdp, "target": target}
 
     sm = data.get("smooth")
+    if isinstance(sm, dict):
+        out["smooth"]["lock"] = _flag(sm.get("lock"), True)
     if isinstance(sm, dict) and isinstance(sm.get("games"), dict):
         for key, v in list(sm["games"].items())[:500]:
             if not (isinstance(key, str) and key.isdigit() and len(key) <= 12 and isinstance(v, dict)):

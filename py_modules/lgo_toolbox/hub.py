@@ -12,7 +12,7 @@ import threading
 import time
 
 from . import config as cfg
-from . import acpi_install, controller, fan, fps_probe, sysio
+from . import acpi_install, controller, fan, fps_probe, pacing, sysio
 from .battery import ChargeLimit, battery_info, on_external_power
 from .plumber import MenuSwap, SteamController
 from .power import CUSTOM, AutoTdp, FpsMonitor, PowerLimits, cpu_boost_state, set_cpu_boost
@@ -36,7 +36,7 @@ SMOOTH_REASSERT_S = 10.0
 RECONNECT_DELAY_S = 2.0
 RESUME_DELAY_S = 3.0
 
-SECTIONS = ("lighting", "battery", "fan", "power", "controls", "playtime")
+SECTIONS = ("lighting", "battery", "fan", "power", "controls", "smooth", "playtime")
 PLAYTIME_SAVE_S = 60.0
 REQUEST_REFRESH_S = 60.0     # a live frame-generation request is renewed this often (Frame Suite drops stale ones)
 
@@ -77,6 +77,11 @@ class Hub(object):
         self._order = m.get("limit_on_output") or smoothmod.limit_on_output
         self._on_output = None      # where MangoHud sits, judged once from the layer folders
         self._conf_written = {}
+        self._lock_ok = m.get("screen_lock_ok") or (
+            lambda: pacing.counts_refreshes(pacing.gamescope_version()))
+        self._lock_known = None     # asked once: this gamescope can hold the rhythm
+        self.pacer = pacing.ScreenLock()
+        self._paced_since = 0.0     # frames from before belong to another setting
         self._cap_error = None
         self.fps = m.get("fps") or FpsMonitor(logger=self._log)
         self._send = m.get("send") or controller.send
@@ -152,6 +157,10 @@ class Hub(object):
         if t is not None:
             t.join(8.0)
         self._thread = None
+        if self._smooth_applied:
+            # Nobody is left to look after them: hand back refresh rate and limiter.
+            self.gamescope.set_refresh(0, True)
+            self._smooth_applied = 0
         self.fps.stop()
         try:
             self.led.close()
@@ -293,6 +302,7 @@ class Hub(object):
         self._frame_gen = False
         self._fg_run = 0
         self._auto = None
+        self.pacer = pacing.ScreenLock()
         self._apply_power(force=True)
         self._apply_smooth()
         self._refresh_fan()
@@ -361,6 +371,10 @@ class Hub(object):
             self._apply_fan(was_enabled=old["fan"]["enabled"])
         elif section == "power":
             self._apply_power(force=True, was_enabled=old["power"]["enabled"])
+        elif section == "smooth":
+            if old["smooth"]["lock"] != self.settings["smooth"]["lock"]:
+                self.pacer.reset()
+            self._apply_smooth(force=True)
         elif section == "playtime":
             self._pt_reset_if_changed(old["playtime"])
         elif section == "controls":
@@ -747,7 +761,7 @@ class Hub(object):
     def _measure_app(self):
         """The game whose frame rate is measured: needed for Smooth mode's
         readout even when Auto TDP is off."""
-        return self._app if self.smooth_for() or self._pt_goal() else None
+        return self._app if self.smooth_for() or self._pt_goal() or self._mako_adaptive() else None
 
     FG_RATIO = 1.5      # shown frames this far above the cap: frame generation
     FG_READINGS = 3
@@ -843,6 +857,51 @@ class Hub(object):
             return shown
         return min(entry["fps"], shown // fg)
 
+    # ---- frames in step with the screen ----------------------------------------
+    MAKO_SLACK = 1.1
+
+    def _on_screen(self):
+        """Frames a second the screen should be set up for: the capped game's,
+        or without a cap the rate MAKO's adaptive mode holds (Smoothest: 60 fps
+        on a 144 Hz screen would show every frame for two or three refreshes)."""
+        entry = self.smooth_for()
+        if entry:
+            return self._shown(entry)
+        target = self._mako_adaptive()
+        if not target:
+            return 0
+        if self._smooth_applied != target:
+            if self._auto is None:
+                self.fps.set_app(self._measure_app())
+            fps = self.fps.get()
+            if fps is None or fps > target * self.MAKO_SLACK:
+                return 0       # MAKO is not running in the game (yet)
+        return target
+
+    def _pace_step(self, now):
+        entry = self.smooth_for()
+        info = self._display
+        shown = self._shown(entry) if entry else 0
+        rate = smoothmod.refresh_for(shown, info["rates"]) if shown and info else None
+        wanted = bool(entry and self.settings["smooth"]["lock"] and info and not info["vrr"]
+                      and self._smooth_applied == shown
+                      # MAKO's adaptive mode paces its own frames.
+                      and not self._mako_adaptive(entry)
+                      # Without the live cap file the cap cannot be fitted to the screen.
+                      and smoothmod.conf_from_prefix(entry["prefix"]))
+        if wanted and self._lock_known is None:
+            self._lock_known = bool(self._lock_ok())
+        fresh = self.pacer.fresh(now)
+        times = self.fps.get_times(fresh) if shown and hasattr(self.fps, "get_times") else []
+        if self.pacer.step(now, wanted and self._lock_known, shown, rate, self.fps.get(), times):
+            self._log.info("Screen lock %s (%s fps, screen %s Hz, measured %s)",
+                           "on" if self.pacer.locked else "off", shown, rate, self.pacer.hz)
+            self._apply_smooth(force=True)
+
+    def _fitted(self, limit):
+        """MangoHud's cap while locked: just below the screen's real rate."""
+        return round(limit * self.pacer.factor, 3) if self.pacer.locked and limit else limit
+
     def _write_limit(self, path, limit):
         if self._conf_written.get(path) == limit:
             return True
@@ -862,7 +921,7 @@ class Hub(object):
         entry = self.smooth_for()
         path = smoothmod.conf_from_prefix(entry["prefix"]) if entry else None
         if path:
-            self._write_limit(path, self._mh_limit(entry))
+            self._write_limit(path, self._fitted(self._mh_limit(entry)))
 
     def set_smooth_game(self, app_id, fps, name="", prefix="", added_command=False,
                         fg=cfg.FG_AUTO, fgmod=False):
@@ -882,7 +941,7 @@ class Hub(object):
                 games[key] = {"fps": int(fps), "name": str(name or ""), "prefix": str(prefix),
                               "added_command": bool(added_command), "fg": fg,
                               "fgmod": bool(fgmod)}
-            self.settings = cfg.sanitize(dict(self.settings, smooth={"games": games}))
+            self.settings = cfg.sanitize(dict(self.settings, smooth=dict(self.settings["smooth"], games=games)))
             self._save()
         self._frame_gen = False
         self._fg_run = 0
@@ -897,8 +956,7 @@ class Hub(object):
         """Switch the refresh rate for the running game's cap, or hand the
         refresh rate back when it has none."""
         self._sync_limit()
-        entry = self.smooth_for()
-        want = self._shown(entry) if entry else 0
+        want = self._on_screen()
         if want == self._smooth_applied and not force:
             return
         if want == 0 and self._smooth_applied == 0:
@@ -909,7 +967,10 @@ class Hub(object):
             self.fps.set_app(self._measure_app())
         request = smoothmod.refresh_request(
             want, info["rates"] if info else [], bool(info and info["vrr"])) if want else 0
-        ok = self.gamescope.set_refresh(request, internal)
+        if self.pacer.locked and self.smooth_for():
+            ok = self.gamescope.set_refresh(want, internal, limit=True)
+        else:
+            ok = self.gamescope.set_refresh(request, internal)
         self._smooth_sent_at = time.monotonic()
         if ok:
             self._smooth_applied = want
@@ -941,6 +1002,13 @@ class Hub(object):
             "choices": smoothmod.fps_choices(rates),
             "active": bool(self._smooth_applied),
             "measured": {"fps": self.fps.get(), "low": self.fps.get_low()} if entry else None,
+            "lock": {
+                "on": self.pacer.locked and bool(entry),
+                "even": round(self.pacer.even, 3) if entry and self.pacer.even is not None else None,
+                "hz": round(self.pacer.hz, 2) if entry and self.pacer.hz else None,
+                "gave_up": self.pacer.gave_up,
+                "supported": self._lock_known,        # None: not asked yet
+            },
         }
 
     # ---- battery playtime ---------------------------------------------------------
@@ -1269,7 +1337,7 @@ class Hub(object):
         a screen at a rate the target does not divide holds some frames one
         refresh longer (90 fps at 144 Hz: 72 fps frames)."""
         info = self._display
-        if not self.smooth_for() or not info or info["vrr"] or not target:
+        if not self._smooth_applied or not info or info["vrr"] or not target:
             return None
         rate = smoothmod.screen_rate(int(round(target)), info["rates"])
         if not rate:
@@ -1356,12 +1424,13 @@ class Hub(object):
             self._fan_checked = now
             self._check_fan(now)
 
+        self._pace_step(now)
         # Steam sends the same refresh request when it applies its own
         # settings: keep the game's Smooth refresh rate in place.
         if self._smooth_applied and now - self._smooth_sent_at >= SMOOTH_REASSERT_S:
             self._apply_smooth(force=True)
-        elif self._smooth_applied:
-            self._apply_smooth()   # follows lsfg-vk's multiplier changing mid-game
+        elif self._smooth_applied or self._mako_adaptive():
+            self._apply_smooth()   # follows lsfg-vk's or MAKO's setting changing mid-game
 
         # Controllers that (re)appear get their lights and mapping again
         if self._controller_status is not None:

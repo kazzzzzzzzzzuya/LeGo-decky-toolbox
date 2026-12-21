@@ -15,6 +15,7 @@ import helpers  # noqa: F401  (sets up sys.path)
 
 from lgo_toolbox import acpi, battery, config as cfg, controller, fan, fps_probe
 from lgo_toolbox import plumber, power, powerled
+from lgo_toolbox import pacing
 from lgo_toolbox import smooth as smoothmod
 from lgo_toolbox import lsfg as lsfgmod
 from lgo_toolbox import suite as suitemod
@@ -1094,6 +1095,29 @@ class FpsProbe(TempDirCase):
         self.assertAlmostEqual(rates[-1], 40.0, delta=0.01)
 
 
+class ScreenLockRules(unittest.TestCase):
+    def test_gamescope_version(self):
+        def v(text, code=0):
+            return pacing.gamescope_version(lambda cmd: (code, "", text))
+        self.assertEqual(v("[gamescope] console: gamescope version 3.17.1-2-gabc (gcc 15.1.1)"), (3, 17, 1))
+        self.assertIsNone(v("not found", -1))
+        for ok, old in (((3, 17), (3, 16, 31)), ((3, 16, 30, 2), (3, 16, 30, 1)), ((3, 18, 0), (3, 16, 30))):
+            self.assertTrue(pacing.counts_refreshes(ok))
+            self.assertFalse(pacing.counts_refreshes(old))
+        self.assertFalse(pacing.counts_refreshes(None))
+
+    def test_measures_the_real_rate(self):
+        import random
+        r = random.Random(1)
+        times = [r.choice((1, 2, 2, 3)) / 143.87 + r.gauss(0, 30e-6) for _ in range(500)]
+        self.assertAlmostEqual(pacing.true_rate(times, 144), 143.87, delta=0.05)
+        self.assertIsNone(pacing.true_rate(times[:100], 144))         # too short
+        self.assertIsNone(pacing.true_rate([r.uniform(.01, .02) for _ in range(500)], 144))
+        self.assertIsNone(pacing.true_rate([2 / 140.0] * 500, 144))   # not this screen
+        self.assertEqual(pacing.evenness([2 / 144.0] * 30 + [1 / 144.0, 3 / 144.0] * 5, 144, 72), 0.75)
+        self.assertIsNone(pacing.evenness([1 / 90.0] * 100, 144, 90))
+
+
 class SmoothMode(TempDirCase):
     def test_choices_and_refresh(self):
         self.assertEqual(smoothmod.fps_choices([60, 144]), [30, 36, 48, 60, 72, 144])
@@ -1122,6 +1146,11 @@ class SmoothMode(TempDirCase):
               '{"file_format_version": "1.0.0", "layer": {"name": "VK_LAYER_MANGOHUD_overlay_x86_64",'
               ' "enable_environment": {"MANGOHUD": "1"}, "disable_environment": {"DISABLE_MANGOHUD": "1"}}}')
         self.assertEqual(smoothmod.mangohud_env([d]), "MANGOHUD")
+        nxt = os.path.join(self.tmp, "next")           # mangohud-next does not read the cap file
+        write(os.path.join(nxt, "MangoHud-next.json"),
+              '{"layer": {"enable_environment": {"MANGOHUD_NEXT": "1"}}}')
+        self.assertIsNone(smoothmod.mangohud_env([nxt]))
+        self.assertEqual(smoothmod.mangohud_env([nxt, d]), "MANGOHUD")
 
     def test_auto_tdp_respects_frame_pacing(self):
         auto = power.AutoTdp(5, 30, 60, start=15)
@@ -1417,8 +1446,9 @@ class FakeGamescopeCtl(object):
     def display(self):
         return {"name": "eDP-1", "internal": True, "vrr": False, "rates": [60, 144]}
 
-    def set_refresh(self, fps, internal=True):
+    def set_refresh(self, fps, internal=True, limit=False):
         self.sent.append(fps)
+        self.limit = limit
         if not self.ok:
             self.error = "gamescope is not running (Gaming Mode only)"
         return self.ok
@@ -1462,6 +1492,9 @@ class FakeFps(object):
     def get_low(self):
         return getattr(self, "low", None)
 
+    def get_times(self, seconds=None):
+        return list(getattr(self, "times", []))
+
     def stop(self):
         self.app = None
 
@@ -1490,8 +1523,9 @@ class HubTests(TempDirCase):
             "battery_info": lambda: {"percent": 80, "status": "Charging"},
             "set_boost": lambda v: self.boost.append(v) or True,
             "on_ac": lambda: self.ac,
-            "boost_state": lambda: None,
+            "boost_state": lambda: None, "screen_lock_ok": lambda: self.lock_ok,
         }
+        self.lock_ok = True
         self.path = os.path.join(self.tmp, "toolbox.json")
         self.controller_present = True
         log = logging.getLogger("hubtest")
@@ -1730,6 +1764,128 @@ class HubTests(TempDirCase):
         gs.ok = False
         self.hub.set_smooth_game(1091500, 72, "Cyberpunk 2077", "DXVK_FRAME_RATE=72", False)
         self.assertIn("Gaming Mode", self.hub.errors["smooth"])
+
+    def _capped(self, fps=72):
+        self.hub.set_running_app(10, "Game")
+        plan = self.hub.smooth_plan(fps, 10)
+        self.hub.set_smooth_game(10, fps, "Game", plan["prefix"], True)
+        return plan["prefix"].partition("CONFIGFILE=")[2]
+
+    def _limit(self, path):
+        with open(path) as f:
+            return f.read().split("fps_limit=")[1].split("\n")[0]
+
+    def _pace(self, start, seconds):
+        for i in range(seconds):
+            self.hub._pace_step(start + i)
+        return start + seconds
+
+    def test_screen_lock(self):
+        gs, fps = self.mods["gamescope"], self.mods["fps"]
+        path = self._capped()
+        self.assertEqual((self._limit(path), gs.sent[-1], gs.limit), ("72", 144, False))
+        # The screen really runs at 143.9 Hz and shows frames for 1 and 3 refreshes
+        fps.value, fps.times = 71.95, [1 / 143.9, 3 / 143.9] * 300
+        now = self._pace(1000.0, 5)
+        self.assertFalse(self.hub.pacer.locked)              # not at once
+        now = self._pace(now, 5)
+        self.assertTrue(self.hub.pacer.locked)
+        self.assertEqual((gs.sent[-1], gs.limit), (72, True))
+        self.assertAlmostEqual(float(self._limit(path)), 143.9 / 2 * 0.9995, places=2)
+        self.assertEqual(self.hub.status()["smooth"]["lock"]["even"], 0.0)
+        # Re-sending every 10 s keeps the lock
+        self.hub._apply_smooth(force=True)
+        self.assertTrue(gs.limit)
+        fps.times = [2 / 143.9] * 600
+        now = self._pace(now, 30)
+        st = self.hub.status()["smooth"]["lock"]
+        self.assertEqual((st["on"], st["even"], st["hz"], st["gave_up"]), (True, 1.0, 143.9, False))
+        # A menu (no frames) leaves it alone; far below the cap releases it, and not for a blink
+        fps.value = None
+        now = self._pace(now, 20)
+        self.assertTrue(self.hub.pacer.locked)
+        fps.value = 50.0
+        now = self._pace(now, 5)
+        self.assertTrue(self.hub.pacer.locked)
+        now = self._pace(now, 6)
+        self.assertFalse(self.hub.pacer.locked)
+        self.assertEqual((self._limit(path), gs.sent[-1], gs.limit), ("72", 144, False))
+        fps.value = 72.0
+        now = self._pace(now, 40)
+        self.assertFalse(self.hub.pacer.locked)              # no flip-flop
+        now = self._pace(now, 40)
+        self.assertTrue(self.hub.pacer.locked)
+        # Switched off by the user, and the setting survives a new cap
+        self.hub.update({"smooth": {"lock": False}})
+        self.assertEqual((self._limit(path), gs.limit), ("72", False))
+        now = self._pace(now, 90)
+        self.assertFalse(self.hub.pacer.locked)
+        self.assertFalse(self.hub.set_smooth_game(10, 48, "Game", "MANGOHUD=1 MANGOHUD_CONFIGFILE=" + path,
+                                                  True)["smooth"]["lock"])
+        self.hub.update({"smooth": {"lock": True}})
+        fps.value, fps.times = 48.0, [3 / 144.0] * 400
+        now = self._pace(now, 90)
+        self.assertTrue(gs.limit)
+        # Leaving the game hands everything back
+        self.hub.set_running_app(None)
+        self.assertEqual((gs.sent[-1], gs.limit), (0, False))
+
+    def test_screen_lock_that_does_not_help_is_dropped(self):
+        gs, fps = self.mods["gamescope"], self.mods["fps"]
+        path = self._capped()
+        fps.value, fps.times = 72.0, [2 / 144.0] * 600
+        now = self._pace(1000.0, 12)
+        self.assertTrue(self.hub.pacer.locked)
+        fps.times = [1 / 144.0, 3 / 144.0] * 300
+        now = self._pace(now, 200)
+        self.assertFalse(self.hub.pacer.locked)
+        self.assertTrue(self.hub.status()["smooth"]["lock"]["gave_up"])
+        self.assertEqual((self._limit(path), gs.limit), ("72", False))
+
+    def test_screen_lock_is_only_used_where_it_works(self):
+        gs, fps = self.mods["gamescope"], self.mods["fps"]
+        fps.value, fps.times = 72.0, [2 / 144.0] * 600
+        self.lock_ok = False                                 # an older gamescope
+        self._capped()
+        now = self._pace(1000.0, 60)
+        self.assertFalse(gs.limit)
+        self.assertIs(self.hub.status()["smooth"]["lock"]["supported"], False)
+        self.hub._lock_known = None
+        self.lock_ok = True
+        self._capped(90)                                     # 144 Hz is no multiple of 90
+        now = self._pace(now, 60)
+        self.assertFalse(gs.limit)
+        self.hub.set_smooth_game(10, 72, "Game", "DXVK_FRAME_RATE=72", False)   # no live cap file
+        now = self._pace(now, 60)
+        self.assertFalse(gs.limit)
+        self._capped()
+        fps.times = [0.0131, 0.0146, 0.0139, 0.0125] * 150    # not timed by the screen (streaming)
+        self._pace(now, 60)
+        self.assertFalse(gs.limit)
+
+    def test_screen_follows_mako_without_a_cap(self):
+        # Smoothest: no cap, MAKO holds 60 fps; the 144 Hz screen cannot show that evenly
+        gs, fps, suite = self.mods["gamescope"], self.mods["fps"], self.mods["suite"]
+        suite.mako[10] = {"adaptive": True, "multiplier": 2, "max_multiplier": 2, "target_fps": 60}
+        self.hub.set_running_app(10, "Game")
+        self.assertEqual(gs.sent, [])
+        self.assertEqual(fps.app, 10)
+        fps.value = 85.0                                     # MAKO is not in the game yet
+        self.hub._tick(time.monotonic())
+        self.assertEqual(gs.sent, [])
+        fps.value = 60.2
+        self.hub._tick(time.monotonic())
+        self.assertEqual((gs.sent, gs.limit), ([60], False))
+        self.hub._tick(time.monotonic())
+        self.assertEqual(gs.sent, [60])
+        suite.mako.clear()
+        self.hub._tick(time.monotonic())
+        self.assertEqual(gs.sent, [60, 0])
+
+    def test_unloading_hands_the_screen_back(self):
+        self._capped()
+        self.hub.stop()
+        self.assertEqual(self.mods["gamescope"].sent[-1], 0)
 
     def test_frame_generation_does_not_starve_power(self):
         fps = self.mods["fps"]

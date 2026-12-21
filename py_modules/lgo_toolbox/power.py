@@ -10,6 +10,7 @@ interfaces (the lenovo-wmi drivers):
 Nothing here talks to the CPU directly; the firmware enforces the limits.
 """
 
+import collections
 import os
 import subprocess
 import sys
@@ -204,6 +205,7 @@ class FpsMonitor(object):
     """Runs fps_probe.py with the system Python and keeps its last value."""
 
     STALE_S = 2.5
+    KEEP_S = 12.0            # frame times kept for judging how even they are
 
     def __init__(self, python=None, script=None, logger=None):
         self._python = python
@@ -216,6 +218,7 @@ class FpsMonitor(object):
         self._lock = threading.Lock()
         self._fps = None
         self._at = 0.0
+        self._times = collections.deque()    # (arrived, [frame times])
         self.error = None
 
     @staticmethod
@@ -266,12 +269,17 @@ class FpsMonitor(object):
                             self.error = line[1:].strip()[:200] or None
                     continue
                 parts = line.split()
-                if len(parts) not in (2, 3):
+                if len(parts) not in (2, 3, 4):
                     continue
                 try:
                     low = None if len(parts) < 3 or parts[2] == "-" else float(parts[2])
                 except ValueError:
                     low = None
+                try:
+                    times = [] if len(parts) < 4 or parts[3] == "-" else \
+                        [float(t) / 1e6 for t in parts[3].split(",")]
+                except ValueError:
+                    times = []
                 try:
                     fps = None if parts[0] == "-" else float(parts[0])
                 except ValueError:
@@ -283,6 +291,10 @@ class FpsMonitor(object):
                         if fps is not None:
                             self.error = None
                         self._at = time.monotonic()
+                        if times:
+                            self._times.append((self._at, times))
+                        while self._times and self._at - self._times[0][0] > self.KEEP_S:
+                            self._times.popleft()
         except (OSError, ValueError):
             pass
 
@@ -301,6 +313,13 @@ class FpsMonitor(object):
                 return None
             return getattr(self, "_low", None)
 
+    def get_times(self, seconds=None):
+        """Every frame time of the last `seconds` (None: all that are kept)."""
+        now = time.monotonic()
+        with self._lock:
+            return [t for at, times in self._times
+                    if seconds is None or now - at < seconds for t in times]
+
     def stop(self):
         proc = self._proc
         self._proc = None
@@ -308,6 +327,7 @@ class FpsMonitor(object):
         with self._lock:
             self._fps = None
             self._low = None
+            self._times.clear()
         if proc is not None:
             try:
                 proc.terminate()

@@ -5,8 +5,8 @@ import { FC, useEffect, useRef, useState } from "react";
 import { setSmoothGame } from "../backend";
 import { FG_AUTO, FGMOD_RE, OFF, setCap } from "../cap";
 import { hasPrefix, readLaunchOptions } from "../launchOptions";
-import { replaceSettings, useStore } from "../store";
-import { ask, ErrorRow, Info, PLUGIN_NAME, Unavailable } from "../ui";
+import { replaceSettings, update, useStore } from "../store";
+import { ask, ErrorRow, Info, PLUGIN_NAME, Toggle, Unavailable } from "../ui";
 
 const FG_CHOICES = [FG_AUTO, 1, 2, 3, 4];
 // Auto TDP's target list, with 36 in place of 40: doubled by frame
@@ -232,6 +232,19 @@ export const SmoothSection: FC = () => {
       : "Fixed off: the screen shows the cap, whatever lsfg-vk is set to.";
   };
   const measured = st?.measured;
+  const lock = st?.lock;
+  const lockText =
+    settings.smooth.lock === false
+      ? "Shows every frame for the same time. Adds about half a frame of input lag."
+      : lock?.supported === false
+        ? "Needs a newer SteamOS (gamescope 3.17). The cap itself works."
+        : current && !current.prefix.includes("MANGOHUD_CONFIGFILE=")
+          ? "Not possible with this game's cap: it cannot be adjusted while the game runs."
+          : lock?.gave_up
+            ? "Did not make this game more even, so it stays off until the next start."
+            : lock?.on
+              ? `On: every frame is shown for the same time${lock.hz ? ` (screen measured at ${lock.hz.toFixed(2)} Hz)` : ""}.`
+              : "Starts by itself once the game has held its cap for some seconds.";
   const saved = Object.entries(games).sort((a, b) => a[1].name.localeCompare(b[1].name));
 
   return (
@@ -305,11 +318,21 @@ export const SmoothSection: FC = () => {
             {measured?.fps != null
               ? `${measured.fps.toFixed(1)} fps · slowest frame ${measured.low != null ? measured.low.toFixed(0) : "–"} fps${
                   st?.refresh ? ` · screen ${st.refresh} Hz` : ""
-                }`
+                }${st?.lock?.even != null ? ` · ${Math.floor(st.lock.even * 100)} % evenly shown` : ""}`
               : status.power.auto.probe_error
                 ? `No frame rate yet: ${status.power.auto.probe_error}`
                 : "Waiting for the game to draw frames"}
           </Info>
+          {!vrr && refreshFor(out, rates) && !makoAdaptive ? (
+            <PanelSectionRow>
+              <Toggle
+                label="Lock to the screen"
+                description={lockText}
+                checked={settings.smooth.lock !== false}
+                onChange={(lock) => update({ smooth: { lock } })}
+              />
+            </PanelSectionRow>
+          ) : null}
           <Info label="For the smoothest result">
             Set Steam's Framerate limit (Performance menu) to off for this game, and turn off the
             game's own frame limiter and V-Sync. Two limiters at once cause uneven frames.

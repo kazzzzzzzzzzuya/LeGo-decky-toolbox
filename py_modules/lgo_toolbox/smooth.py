@@ -7,7 +7,8 @@
 * The refresh rate comes from gamescope: the screen switches to the highest
   rate that is an exact multiple of the cap (60 -> 60 Hz, 72 -> 144 Hz), so
   every frame is shown for the same number of refreshes. gamescope's own
-  limiter stays off, so two limiters never stack.
+  limiter stays off, except for the screen lock (pacing.py), which uses it
+  together with a cap just below the screen's rate.
 """
 
 import glob
@@ -23,6 +24,7 @@ LAYER_DIRS = ("/usr/share/vulkan/implicit_layer.d", "/etc/vulkan/implicit_layer.
 def mangohud_env(dirs=LAYER_DIRS):
     """Environment variable that switches MangoHud's Vulkan layer on, or
     None if the layer is not installed."""
+    found = []
     for d in dirs:
         for path in sorted(glob.glob(os.path.join(d, "*.json"))):
             if "mangohud" not in os.path.basename(path).lower():
@@ -36,8 +38,11 @@ def mangohud_env(dirs=LAYER_DIRS):
             for layer in layers:
                 env = layer.get("enable_environment") if isinstance(layer, dict) else None
                 if isinstance(env, dict) and env:
-                    return sorted(env)[0]
-    return None
+                    found.append(sorted(env)[0])
+    # mangohud-next (its own switch, MANGOHUD_NEXT) does not read MangoHud's
+    # settings file, so a cap written there would do nothing.
+    found = [e for e in found if e != "MANGOHUD_NEXT"]
+    return "MANGOHUD" if "MANGOHUD" in found else (found[0] if found else None)
 
 
 def launch_prefix(fps, env=None, conf=None):
@@ -56,7 +61,7 @@ def launch_prefix(fps, env=None, conf=None):
 CONF_DIR = os.path.join(".config", "lgo-toolbox", "smooth")
 CONF_TEXT = ("# Legion Go Toolbox, Smooth mode. Rewritten by the plugin; MangoHud\n"
              "# applies changes while the game runs.\n"
-             "fps_limit=%d\nfps_limit_method=early\nno_display\n")
+             "fps_limit=%s\nfps_limit_method=early\nno_display\n")
 
 
 def conf_path(home, app_id):
@@ -73,7 +78,7 @@ def conf_from_prefix(prefix):
 def write_conf(path, limit):
     """Write the cap in place (MangoHud watches the file itself, so it is
     not replaced), owned by the user whose home it is in."""
-    text = CONF_TEXT % int(limit)
+    text = CONF_TEXT % (("%.3f" % limit).rstrip("0").rstrip("."))
     try:
         with open(path, "r") as f:
             if f.read() == text:
@@ -214,7 +219,7 @@ class Gamescope(object):
         info, _ = self._with(lambda c: c.display_info())
         return info
 
-    def set_refresh(self, fps, internal=True):
+    def set_refresh(self, fps, internal=True, limit=False):
         """Ask every gamescope: with a streaming host running its own
         headless gamescope, the game may be on either."""
         ok = False
@@ -226,7 +231,7 @@ class Gamescope(object):
                 errors.append(str(e))
                 continue
             try:
-                conn.set_refresh_cycle(fps, internal)
+                conn.set_refresh_cycle(fps, internal, limit)
                 ok = True
             except (OSError, fps_probe.ProbeError) as e:
                 errors.append(str(e))
