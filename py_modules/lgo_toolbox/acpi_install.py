@@ -9,7 +9,7 @@ pacman, and build there.
 Unlike a DKMS install, nothing is written to the system partition: the one
 file that results, ``acpi_call.ko``, is kept in the plugin's data folder per
 kernel version and loaded with ``insmod`` when the plugin starts. A SteamOS
-update that brings a new kernel needs one more build (the Home tab says so).
+update that brings a new kernel needs one more build (More → Fan curve says so).
 """
 
 import os

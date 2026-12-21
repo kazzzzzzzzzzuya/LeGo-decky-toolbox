@@ -35,11 +35,11 @@ const STATES: Record<string, string> = {
 
 const FG_WHY: Record<string, string> = {
   off: "Off: only the power limit and the frame cap are used.",
-  no_cap: "Needs a Smooth frame rate for this game (above), which it then lowers with frame generation on top.",
+  no_cap: "Needs a frame rate cap for this game (More → Frame rate cap), which it then lowers with frame generation on top.",
   shortcut: "Not for games added to Steam by hand.",
   no_suite:
     "Needs the Frame Suite plugin with lsfg-vk set up (Lossless Scaling installed) and its \"Let the Legion Go Toolbox use lsfg-vk\" switch on.",
-  fixed_off: "Smooth mode's Frame generation is fixed to Off for this game. Set it to Auto to allow this.",
+  fixed_off: "Frame generation is fixed to Off for this game (More → Frame rate cap). Set it to Auto to allow this.",
   preparing: "Frame Suite is preparing lsfg-vk for this game…",
   refused: "Frame Suite did not allow it for this game (its page for the game says why).",
   mako:
@@ -178,10 +178,10 @@ export const PlaytimeSection: FC = () => {
                   brightness or switching off Wi-Fi and the controllers' lights stretch it further.
                 </Info>
               )}
-              {!st.power_enabled && <Info label="Power" warn>Turn on Manage power above: the goal works through the power limit.</Info>}
+              {!st.power_enabled && <Info label="Power" warn>Turn on Manage power (More → Power and TDP): the goal works through the power limit.</Info>}
               {st.fg_why === "no_cap" && (
                 <Info label="Tip">
-                  Choose a Smooth frame rate for this game above. Without one only the power limit is lowered, and the
+                  Set a frame rate cap for this game (More → Frame rate cap). Without one only the power limit is lowered, and the
                   game's frame rate falls unevenly instead of stepping to an even cap.
                 </Info>
               )}

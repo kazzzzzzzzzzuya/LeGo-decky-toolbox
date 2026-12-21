@@ -4,8 +4,6 @@ import { FC } from "react";
 import { deletePowerProfile, PowerProfile } from "../backend";
 import { replaceSettings, update, useStore } from "../store";
 import { Bars, ErrorRow, Fold, Info, modeLabel, Stat, Stats, Toggle, Unavailable } from "../ui";
-import { SmoothSection } from "./Smooth";
-import { hours, PlaytimeSection } from "./Playtime";
 
 export const TARGETS = [30, 40, 45, 50, 60, 72, 90, 100, 120, 144];
 
@@ -22,8 +20,8 @@ const AUTO_STATES: Record<string, string> = {
   no_game: "no game running",
 };
 
-/** bare: without the Smooth frame rate and Battery playtime sections (More shows them as rows). */
-export const PowerTab: FC<{ bare?: boolean }> = ({ bare }) => {
+/** More → Power and TDP. */
+export const PowerTab: FC = () => {
   const { state } = useStore();
   if (!state) return null;
   const { caps, settings, status } = state;
@@ -32,7 +30,7 @@ export const PowerTab: FC<{ bare?: boolean }> = ({ bare }) => {
 
   if (!caps.power.available) {
     return (
-      <PanelSection title="Power">
+      <PanelSection>
         <Unavailable cap={caps.power} what="TDP control">
           <div>Steam's own TDP slider in the Performance menu may still work.</div>
         </Unavailable>
@@ -59,13 +57,8 @@ export const PowerTab: FC<{ bare?: boolean }> = ({ bare }) => {
   const boost = p.cpu_boost ?? st.cpu_boost;
 
   const nowLine = () => {
-    if (!p.enabled) return "Not managed by this plugin";
     const parts = [st.mode ? modeLabel(st.mode).replace(" (set the watts)", "") : "?"];
-    if (st.mode === "custom" && st.tdp != null) parts.push(`${st.tdp} W`);
-    if (st.auto.active && st.auto.fps != null) {
-      parts.push(`${Math.round(st.auto.fps)} fps`);
-      if (st.auto.low != null) parts.push(`slowest ${Math.round(st.auto.low)}`);
-    }
+    if (st.auto.active && st.auto.fps != null && st.auto.low != null) parts.push(`slowest frames ${Math.round(st.auto.low)} fps`);
     if (st.auto.active && st.auto.learned != null && status.app.id != null) {
       parts.push(`remembered ${st.auto.learned} W ${status.fan.on_ac ? "on charger" : "on battery"}`);
     }
@@ -74,7 +67,7 @@ export const PowerTab: FC<{ bare?: boolean }> = ({ bare }) => {
 
   return (
     <>
-      <PanelSection title="Power">
+      <PanelSection>
         <PanelSectionRow>
           <Toggle
             label="Manage power"
@@ -94,7 +87,7 @@ export const PowerTab: FC<{ bare?: boolean }> = ({ bare }) => {
             />
           </Stats>
         ) : null}
-        <Info label="Now">{nowLine()}</Info>
+        {p.enabled && <Info label="Now">{nowLine()}</Info>}
         <ErrorRow message={status.errors.power} />
         <Bars label="Battery draw, last 10 min" unit=" W" values={status.watts_history ?? []} />
       </PanelSection>
@@ -144,12 +137,12 @@ export const PowerTab: FC<{ bare?: boolean }> = ({ bare }) => {
                         status.smooth?.mako_adaptive
                           ? `Ignored while MAKO's adaptive frame generation runs this game: Auto TDP finds the least power that keeps MAKO's ${status.smooth.mako_adaptive} fps on screen (MAKO makes up the rest with generated frames).`
                           : status.power.auto.frame_gen
-                          ? "Frame generation detected: Auto TDP aims at this target (the final frame rate), not the Smooth cap. Better: turn Smooth mode off for frame-generated games."
+                          ? "Frame generation detected: Auto TDP aims at this target (the final frame rate), not the frame rate cap. Better: turn the cap off for frame-generated games."
                           : status.smooth?.fps && status.smooth.fg > 1
-                          ? `Ignored while this game has Smooth mode: Auto TDP aims at its ${status.smooth.output} fps (${status.smooth.fps} fps × ${status.smooth.fg} frame generation).`
+                          ? `Ignored while this game has a frame rate cap: Auto TDP aims at its ${status.smooth.output} fps (${status.smooth.fps} fps × ${status.smooth.fg} frame generation).`
                           : status.smooth?.fps
-                          ? `Ignored while this game has Smooth mode: Auto TDP aims at its ${status.smooth.fps} fps cap.`
-                          : "Best with a frame limit at the same number (Smooth mode below sets one per game)."
+                          ? `Ignored while this game has a frame rate cap: Auto TDP aims at its ${status.smooth.fps} fps cap.`
+                          : "Best with a frame rate cap at the same number (More → Frame rate cap)."
                       }
                       rgOptions={(TARGETS.includes(profile.target_fps)
                         ? TARGETS
@@ -191,30 +184,6 @@ export const PowerTab: FC<{ bare?: boolean }> = ({ bare }) => {
             </PanelSectionRow>
           )}
         </PanelSection>
-      )}
-
-      {!bare && (
-        <>
-      <Fold id="power-smooth" title="Smooth frame rate" summary={(() => {
-          const sm = status.smooth;
-          return sm?.fps ? `On for this game: ${sm.shown ?? sm.output ?? sm.fps} fps` : "A steady frame rate per game";
-        })()}>
-        <SmoothSection />
-      </Fold>
-
-      <Fold
-        id="power-playtime"
-        title="Battery playtime"
-        summary={
-          status.playtime?.goal
-            ? `Goal for this game: ${hours(status.playtime.goal.hours)}`
-            : "Make a game last the hours you choose"
-        }
-      >
-        <PlaytimeSection />
-      </Fold>
-
-        </>
       )}
 
       {p.enabled && (

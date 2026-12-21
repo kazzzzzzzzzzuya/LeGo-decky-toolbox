@@ -1,5 +1,6 @@
 // One shared copy of the plugin state. Tabs read it through useStore(), so
 // switching tabs or reopening the menu never starts from an empty screen.
+import { toaster } from "@decky/api";
 import { useEffect, useState } from "react";
 
 import {
@@ -12,6 +13,7 @@ import {
   State,
 } from "./backend";
 import type { GyroPatch, GyroSettings } from "./gyro_types";
+import { PLUGIN_NAME } from "./ui";
 
 const SAVE_DEBOUNCE_MS = 250;
 
@@ -53,9 +55,13 @@ export async function load(): Promise<void> {
 
 let polling = false;
 export async function refreshStatus(): Promise<void> {
-  if (polling || !store.state) return;
+  if (polling) return;
   polling = true;
   try {
+    if (!store.state) {
+      await load();        // the backend was not up yet when the panel opened: keep asking
+      return;
+    }
     const st = await getStatus();
     if (store.state) {
       publish({
@@ -83,7 +89,9 @@ function debounced<P>(send: (patch: P) => Promise<void>) {
     try {
       await send(patch);
     } catch (e) {
-      publish({ error: `${e}` });
+      // Not saved: say so, and show what is really set instead of what was asked for.
+      toaster.toast({ title: PLUGIN_NAME, body: `Could not save: ${e}` });
+      if (pending === null) await load();
     }
   };
   return {

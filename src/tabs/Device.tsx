@@ -1,9 +1,10 @@
-import { DropdownItem, PanelSection, PanelSectionRow } from "@decky/ui";
+import { PanelSection, PanelSectionRow } from "@decky/ui";
 import { toaster } from "@decky/api";
 import { FC, useEffect, useState } from "react";
 
 import { cloudSavesSummary, SystemState, systemState, systemUpdate } from "../backend";
 import { usePanelVisible } from "../panel";
+import type { DevicePage, Go, Page } from "../route";
 import { update, useStore } from "../store";
 import { ErrorRow, Group, NavRow, padBatteries, PadBatteryCard, Pills, PLUGIN_NAME, SubPage, Toggle } from "../ui";
 import { CloudSavesPage } from "./CloudSaves";
@@ -13,8 +14,7 @@ import { GyroTab } from "./Gyro";
 import { SteamGyroSection } from "./SteamGyro";
 import { SystemTab } from "./System";
 
-type Page = "buttons" | "lights" | "gyro" | "sound" | "sleep" | "saves";
-const TITLES: Record<Page, string> = {
+const TITLES: Record<DevicePage, string> = {
   buttons: "Buttons",
   lights: "Lights",
   gyro: "Gyro",
@@ -24,9 +24,10 @@ const TITLES: Record<Page, string> = {
 };
 
 /** Set-once settings of the device, grouped; each group's details on a page of its own. */
-export const DeviceTab: FC = () => {
+export const DeviceTab: FC<{ page: Page | null; go: Go }> = ({ page: at, go }) => {
   const { state } = useStore();
-  const [page, setPage] = useState<Page | null>(null);
+  const page = at && at in TITLES ? (at as DevicePage) : null;
+  const open = (p: DevicePage) => ({ page: p, onClick: () => go("Device", p) });
   const [sys, setSys] = useState<SystemState | null>(null);
   const [saves, setSaves] = useState<Awaited<ReturnType<typeof cloudSavesSummary>> | null>(null);
   const visible = usePanelVisible();
@@ -63,9 +64,8 @@ export const DeviceTab: FC = () => {
   if (!state) return null;
 
   if (page) {
-    const back = () => setPage(null);
     return (
-      <SubPage title={TITLES[page]} back={back}>
+      <SubPage title={TITLES[page]} back={() => go("Device")}>
         {page === "buttons" && <ControlsTab />}
         {page === "lights" && <LightsTab />}
         {page === "gyro" && <GyroPage />}
@@ -89,8 +89,8 @@ export const DeviceTab: FC = () => {
 
   return (
     <>
-      <Group>Battery</Group>
       <PanelSection>
+        <Group>Battery</Group>
         {caps.charge_limit.available && (
           <>
             <PanelSectionRow>
@@ -109,34 +109,22 @@ export const DeviceTab: FC = () => {
             <PanelSectionRow>
               <Toggle
                 label="Power off after a long sleep"
-                description={`After ${sys.settings.sleep.hours} h asleep${
-                  sleep.average_ph != null ? ` · asleep it uses ${sleep.average_ph.toFixed(1)} %/h` : ""
-                }`}
+                description={`Shuts down after ${sys.settings.sleep.hours} h asleep.`}
                 checked={sys.settings.sleep.poweroff}
                 onChange={(v) => void sysSet({ sleep: { poweroff: v } })}
               />
             </PanelSectionRow>
-            {sys.settings.sleep.poweroff && (
-              <PanelSectionRow>
-                <DropdownItem
-                  label="After"
-                  rgOptions={sleep.hours_choices.map((h) => ({ data: h, label: `${h} hours` }))}
-                  selectedOption={sys.settings.sleep.hours}
-                  onChange={(o) => void sysSet({ sleep: { hours: o.data as number } })}
-                />
-              </PanelSectionRow>
-            )}
           </>
         )}
         <NavRow
-          label="Sleep details"
-          sub={sleep?.last ? `Last: ${sleep.last.hours.toFixed(1)} h asleep` : "Battery used while asleep"}
-          onClick={() => setPage("sleep")}
+          label="Sleep"
+          sub={sleep?.average_ph != null ? `Uses ${sleep.average_ph.toFixed(1)} % an hour · hours, history` : "Battery used while asleep"}
+          {...open("sleep")}
         />
       </PanelSection>
 
-      <Group>Sound</Group>
       <PanelSection>
+        <Group>Sound</Group>
         {sys && (sys.eq.available ? (
           <PanelSectionRow>
             <Toggle
@@ -144,21 +132,28 @@ export const DeviceTab: FC = () => {
               description={
                 sys.settings.eq.enabled
                   ? `Speaker EQ · ${sys.eq.presets.find((p) => p.id === sys.settings.eq.preset)?.label ?? ""}`
-                  : "An EQ for the built-in speakers only"
+                  : "Clearer built-in speakers"
               }
               checked={sys.settings.eq.enabled}
               onChange={(v) => void sysSet({ eq: { enabled: v } })}
             />
           </PanelSectionRow>
         ) : null)}
-        <NavRow label="Sound settings" sub="Sound, bass and treble" onClick={() => setPage("sound")} />
+        {sys && (sys.settings.eq.enabled || !sys.eq.available) && (
+          <NavRow
+            label="Sound settings"
+            sub={sys.eq.available ? "Style, bass and treble" : "Better speakers is not available"}
+            {...open("sound")}
+          />
+        )}
       </PanelSection>
 
-      <Group>Controls</Group>
       <PanelSection>
+        <Group>Controls</Group>
         {pads && <PadBatteryCard pads={pads} />}
         <NavRow
           label="Buttons"
+          warn={!!(status.errors.remap || status.errors.swap_menu)}
           sub={[
             c.swap_menu && layout ? layout.label.replace(" (default)", "") : "Steam's layout",
             c.remap_managed ? "back buttons remapped" : null,
@@ -166,22 +161,24 @@ export const DeviceTab: FC = () => {
           ]
             .filter(Boolean)
             .join(" · ")}
-          onClick={() => setPage("buttons")}
+          {...open("buttons")}
         />
         <NavRow
           label="Lights"
+          warn={!!(status.errors.sticks || status.errors.power_led)}
           sub={!sticks.managed ? "Unchanged" : sticks.on ? `Sticks ${sticks.mode}` : "Sticks off"}
-          onClick={() => setPage("lights")}
+          {...open("lights")}
         />
         <NavRow
           label="Gyro"
+          warn={!!status.errors.steam_gyro}
           sub={`Steam games: ${c.steam_controller !== "xbox" ? "on" : "off"} · emulators: ${state.gyro.settings.enabled ? "on" : state.gyro.settings.auto_detached ? (state.gyro.status.auto_active ? "on (detached)" : "when detached") : "off"}`}
-          onClick={() => setPage("gyro")}
+          {...open("gyro")}
         />
       </PanelSection>
 
-      <Group>Saves</Group>
       <PanelSection>
+        <Group>Saves</Group>
         <NavRow
           warn={!!saves?.problems}
           label="Cloud saves"
@@ -189,10 +186,10 @@ export const DeviceTab: FC = () => {
             saves?.installed
               ? saves.problems
                 ? `${saves.problems} ${saves.problems === 1 ? "thing needs" : "things need"} a look`
-                : `${saves.games} ${saves.games === 1 ? "game" : "games"} in ${saves.provider_label ?? "no cloud yet"} · other games with OpenSave`
-              : "Steam games (CloudRedirect), other games (OpenSave)"
+                : `${saves.games} ${saves.games === 1 ? "game" : "games"} in ${saves.provider_label ?? "no cloud yet"}`
+              : "Steam games and other games"
           }
-          onClick={() => setPage("saves")}
+          {...open("saves")}
         />
       </PanelSection>
     </>
@@ -204,14 +201,16 @@ const GyroPage: FC = () => {
   const [which, setWhich] = useState<"steam" | "emu">("steam");
   return (
     <>
-      <Pills
-        options={[
-          { id: "steam", label: "Steam games" },
-          { id: "emu", label: "Emulators" },
-        ]}
-        value={which}
-        onChange={setWhich}
-      />
+      <PanelSection>
+        <Pills
+          options={[
+            { id: "steam", label: "Steam games" },
+            { id: "emu", label: "Emulators" },
+          ]}
+          value={which}
+          onChange={setWhich}
+        />
+      </PanelSection>
       {which === "steam" ? <SteamGyroSection /> : <GyroTab />}
     </>
   );

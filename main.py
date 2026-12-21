@@ -149,7 +149,7 @@ class Plugin:
             "restored_backup": Plugin.restored,
             "caps": await _bg(hub.capabilities, True),
             "settings": hub.get_settings(),
-            "status": await _bg(hub.status),
+            "status": await Plugin._status(),
             "gyro": {
                 "settings": gyro.get_settings(),
                 "defaults": gyro.get_defaults(),
@@ -157,12 +157,15 @@ class Plugin:
             },
         }
 
-    async def get_status(self):
-        hub = Plugin._hub()
-        st = await _bg(hub.status)
+    @staticmethod
+    async def _status():
+        st = await _bg(Plugin._hub().status)
         st["watts_history"] = Plugin._system().watts_history()
         st["fps_before_menu"] = Plugin._system().fps_before_menu()
-        return {"hub": st, "gyro": Plugin._gyro().get_status()}
+        return st
+
+    async def get_status(self):
+        return {"hub": await Plugin._status(), "gyro": Plugin._gyro().get_status()}
 
     async def update_settings(self, patch):
         return await _bg(Plugin._hub().update, patch)

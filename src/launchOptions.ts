@@ -69,6 +69,20 @@ export async function writeLaunchOptions(appId: number, value: string): Promise<
   throw new Error("Steam did not accept the new launch options");
 }
 
+// Frame Suite changes launch options too, and both plugins read, change and write the whole line: one at
+// a time, or one puts back an older copy over the other's change. Both run in the same Steam window and
+// share the queue there (the same key in Frame Suite's steam.ts). Frame Suite may hold it while it asks
+// the user something, so waiting has a limit.
+const QUEUE_KEY = "__lgoLaunchOptionsQueue";
+const QUEUE_WAIT_MS = 15000;
+export function launchOptionsExclusive<T>(fn: () => Promise<T>): Promise<T> {
+  const w = window as unknown as Record<string, Promise<unknown> | undefined>;
+  const before = Promise.resolve(w[QUEUE_KEY]).catch(() => undefined);
+  const run = Promise.race([before, new Promise((r) => setTimeout(r, QUEUE_WAIT_MS))]).then(fn);
+  w[QUEUE_KEY] = Promise.all([before, run.catch(() => undefined)]);
+  return run;
+}
+
 const OWN_LIMITERS = /(^|\s)(MANGOHUD_CONFIG|MANGOHUD_CONFIGFILE|DXVK_FRAME_RATE)=/;
 // Steam accepts %command% in any letter case (Decky-Framegen writes %COMMAND%).
 const COMMAND_RE = /%command%/i;

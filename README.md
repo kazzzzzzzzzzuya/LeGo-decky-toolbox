@@ -30,13 +30,13 @@ every feature that your system cannot do says so, with the reason.
 |---|---|
 | **Game** | What is happening now in plain words (frame rate, watts, hours left), a red alert only when something broke, and **one choice per game**: *Longest battery*, *Balanced* or *Smoothest*. Each sets the game's power, frame cap, fan and frame generation together, shows the hours it gives (learned per game) and is remembered |
 | **Device** | Set-once settings: stop charging at 80 %, power-off after a long sleep, better speakers (Speaker EQ), **each controller's battery** (left and right, also while detached; a note when a detached one drops to 15 % and 5 %), buttons, lights, gyro (Steam games and emulators on one page), and **Cloud saves**: per game, whether its save reached the cloud |
-| **More** | Every detailed control, nothing removed: power and TDP (Auto TDP), frame rate cap, battery goal, fan curve, Steam mods (SLSsteam, CloudRedirect, ASSella / Uran) and backups, backup / updates / about. A change here overrides the game's mode for that game |
+| **More** | Every detailed control, nothing removed: power and TDP (Auto TDP), frame rate cap, battery goal, fan curve, Steam mods (SLSsteam, CloudRedirect, ASSella / Uran), backup and updates. When something here no longer matches the game's mode, the Game tab says so |
 
 Saved settings are applied when SteamOS starts, after sleep, and when a
 controller reconnects, also while the menu is closed.
 
 The look is the **Dot theme**: true black, white and grey with one red accent
-for what is on or needs a look. Tabs are a row of round outlined icons (the
+for what is on or needs a look. The three tabs are one switch at the top (the
 current one filled white), titles and big readings (battery, watts, frame rate,
 sleep drain) are in dot-matrix type, and notes sit in outlined cards. Frame
 Suite has the same look.
@@ -89,8 +89,8 @@ Legion Go yet.
    name inside Decky).
 
 When a newer release exists, **Update to …** appears at the top
-of the Game tab and above **Check for updates** in **More → Backup, updates,
-about**; press it and confirm Decky's prompt. The same page has **Install
+of the Game tab and above **Check for updates** in **More → Backup and
+updates**; press it and confirm Decky's prompt. The same page has **Install
 another version**. Settings stay.
 
 Coming from 2.x? The version numbers started again at **1.0.0** with the
@@ -117,14 +117,15 @@ power profile, frame cap (in its launch options: restart the game once) and
 fan curve; Smoothest asks Frame Suite to turn its Boost on, which starts with
 the game's next start. The hours shown per mode are learned while the game
 runs in that mode on battery. The frame rate on the Game tab is the one from
-just **before you opened the menu** ("Before menu"): the open menu slows the
-game down and pauses MAKO's frame generation. Anything changed under **More** overrides the
-mode for that game. Without a mode a game runs exactly as before.
+just **before you opened the menu**: the open menu slows the
+game down and pauses MAKO's frame generation. After a change under **More** the
+Game tab says what differs from the mode; choose the mode again to go back. Without a mode a game runs exactly as before.
 
 ### The Device and More tabs
 
-Rows with **›** open a page; **B** (or the top row) goes back. The sections
-below describe those pages.
+**LB / RB** switch tabs from anywhere. Rows with **›** open a page; **B** (or the
+round arrow at the top) goes back to the row you came from. A red dot marks a
+row that needs a look. The sections below describe those pages.
 
 ### Power
 
@@ -148,11 +149,11 @@ below describe those pages.
 - **Separate settings per game** stores a profile for the running game.
 - **CPU boost** off runs cooler for a small performance cost.
 
-### Smooth frame rate (per game)
+### Frame rate cap (per game)
 
 For console-like smoothness, frames must arrive at even intervals, not just
-average the right number. While a game runs, choose a cap in **Smooth frame
-rate**. The plugin then:
+average the right number. While a game runs, choose a cap in **More →
+Frame rate cap**. The plugin then:
 
 - adds MangoHud's limiter with `fps_limit_method=early` to the game's launch
   options (the Linux counterpart of RTSS's async / front-edge limiter; games
@@ -181,7 +182,7 @@ V-Sync for that game. With **lsfg-vk frame generation** nothing extra is
 needed: **Frame generation** (below the cap) is on *Auto* and reads the
 game's multiplier from lsfg-vk's own settings. The cap stays on the game's
 own frames, and the screen rate and Auto TDP follow the generated rate
-(60 × 2 = 120). Smooth mode refuses to add a second limiter when a game
+(60 × 2 = 120). The plugin refuses to add a second limiter when a game
 already has one.
 
 Other launch-option tools: settings from HelixSR, Frame Suite, Decky-Framegen
@@ -208,9 +209,9 @@ and checks the battery's real draw against it every few seconds:
 1. **Power limit first.** Too much drawn: the TDP comes down, a watt or a few
    at a time. Plenty to spare for two minutes: it goes back up.
 2. **Then the frame rate, evenly.** When the game can no longer keep its
-   Smooth cap on that budget, the cap steps down to the next even one the
+   frame rate cap on that budget, the cap steps down to the next even one the
    screen divides (60 → 48 → 36 → 30), never below your **Lowest frame
-   rate** (30 by default). Your own cap in Smooth mode stays as you set it;
+   rate** (30 by default). Your own cap stays as you set it;
    the lower one is used only while the goal needs it.
 3. **Frame generation, with Frame Suite.** If the Frame Suite plugin is
    installed with lsfg-vk set up, the first step down is "half the frames,
@@ -230,7 +231,7 @@ everything goes back to your own settings and the count waits. After charging
 power** on, since the goal works through the power limit. Screen brightness
 matters a lot: the screen alone draws several watts.
 
-Without a Smooth frame rate for the game only the power limit is used, and the
+Without a frame rate cap for the game only the power limit is used, and the
 frame rate falls unevenly instead of stepping to an even cap: set one first.
 Not verified on a device yet.
 
@@ -322,9 +323,9 @@ back on the tablet (it looks every 5 seconds, reading only).
 
 Press **Calibrate** once and leave the controllers alone for a few seconds.
 
-### Device: sound, sleep, Steam mods, cloud saves
+### Sound, sleep, Steam mods, cloud saves
 
-**Speaker EQ.** SteamOS plays the speakers without the processing Windows
+**Better speakers** (Device → Sound settings)**.** SteamOS plays the speakers without the processing Windows
 gives them. The EQ sits in front of the built-in speakers only: headphones,
 Bluetooth and USB never get it, and it comes back when they disconnect. Pick
 a sound and adjust bass and treble; the presets are starting points tuned by
@@ -339,14 +340,14 @@ hours you choose, it wakes and shuts down. Waking it earlier cancels that.
 *Only on battery* is on by default. Unsaved game progress is lost, as with any
 shutdown. Hibernation, swap and boot settings are not touched.
 
-**Steam update check.** Every minute, and a minute after Steam starts, the
-tab checks that each installed Steam client mod (SLSsteam, CloudRedirect,
+**Steam mods** (under More)**.** Every minute, and a minute after Steam starts, the
+plugin checks that each installed Steam client mod (SLSsteam, CloudRedirect,
 ASSella / Uran) is still loaded and its settings file is readable (for
 CloudRedirect: loaded with no errors in its log, whichever build, plus the
 time of its last sync), and
 notifies you when one stopped working after a Steam update. It only reads.
 Their settings files are backed up whenever everything works (last 8 kept)
-and can be restored or deleted (one, or all) from the tab. **Hold Steam client updates** writes Valve's
+and can be restored or deleted (one, or all) from that page. **Hold Steam client updates** writes Valve's
 `steam.cfg` switch so the client stays on its build until your mods catch up;
 SteamOS updates are not affected, and a `steam.cfg` of your own is left alone.
 
@@ -384,7 +385,7 @@ parts, one tool per game:
 
 ## With frame generation and upscalers
 
-- **HelixSR** (upscaling only): use Smooth mode and Auto TDP as usual; both
+- **HelixSR** (upscaling only): use the frame rate cap and Auto TDP as usual; both
   keep HelixSR's launch settings. Auto TDP settles at fewer watts.
 - **lsfg-vk 2.0** (frame generation): MangoHud's limiter usually comes after
   lsfg-vk and sees the generated frames too, so the plugin sets it to the
@@ -409,13 +410,13 @@ parts, one tool per game:
 - **MAKO** (adaptive frame generation; bundled in Frame Suite 1.2.0 and newer):
   nothing to set. With MAKO's adaptive mode the screen holds MAKO's target
   (for example 72 fps) and MAKO generates whatever the game does not make.
-  The plugin reads that target from Frame Suite: Smooth mode puts the screen
+  The plugin reads that target from Frame Suite: the frame rate cap puts the screen
   at a rate the target divides (72 → 144 Hz) and its limiter only backs MAKO
   up, Auto TDP finds the least power that keeps the target on screen (so MAKO
   uses its generated frames before watts are added), and Battery playtime
   moves only the power limit, since MAKO already trades real for generated
   frames as power drops. MAKO's fixed mode (2×, 3×) counts like any frame
-  generation: cap × frames. A fixed Frame generation setting in Smooth mode
+  generation: cap × frames. A fixed Frame generation setting on that page
   wins over MAKO. Not verified on a device yet.
 - **Frame Suite** (MAKO, decky-lsfg-vk, Decky-Framegen and HelixSR Manager in
   one plugin): nothing to set. Its lsfg-vk games are followed like any other

@@ -1,5 +1,5 @@
 """Newer (and earlier) releases of this plugin on GitHub, for the update
-button on the Home tab. Decky's own installer does the installing: it asks
+button on the Game tab. Decky's own installer does the installing: it asks
 the user to confirm and checks the zip's SHA-256."""
 
 import json
@@ -12,6 +12,7 @@ from . import sysio
 REPO = "kazzzzzzzzzzuya/LeGo-decky-toolbox"
 API = "https://api.github.com/repos/%s/releases?per_page=15" % REPO
 TTL_S = 3 * 3600
+FAILED_TTL_S = 5 * 60      # a failed check (offline at start) is tried again much sooner
 ZIP = "legion-go-toolbox.zip"
 
 
@@ -60,8 +61,10 @@ class Updates(object):
 
     def check(self, force=False):
         now = self._clock()
-        if self._cache and not force and now - self._cache[0] < TTL_S:
-            return self._cache[1]
+        if self._cache and not force:
+            at, kept = self._cache
+            if now - at < (TTL_S if kept["ok"] else FAILED_TTL_S):
+                return kept
         try:
             result = parse(self._fetch(), self.current)
         except Exception as e:

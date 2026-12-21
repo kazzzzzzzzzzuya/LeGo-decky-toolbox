@@ -37,7 +37,7 @@ export function modeSets(m: Mode, st: State): string[] {
   const out = [
     m.cap ? `${m.cap} fps cap` : "no cap",
     `power ${lo}–${hi} W, automatic`,
-    st.settings.fan.enabled && st.caps.fan.available ? FAN_WORD[m.fan] : "fan by the firmware",
+    st.settings.fan.enabled && st.caps.fan.available ? FAN_WORD[m.fan] : "standard fan",
   ];
   if (m.boost) out.push(st.status.smooth?.suite?.present ? "frame generation by Frame Suite" : "frame generation needs Frame Suite");
   else out.push("frame generation off");
@@ -49,6 +49,26 @@ function clampW(m: Mode, st: State): [number, number] {
   if (!r) return [m.minW, m.maxW];
   const hi = Math.max(r[0], Math.min(r[1], m.maxW));
   return [Math.max(r[0], Math.min(hi, m.minW)), hi];
+}
+
+/** What no longer is as the mode set it for this game (changed under More since). */
+export function modeChanges(m: Mode, appId: number, st: State): string[] {
+  const key = String(appId);
+  const out: string[] = [];
+  if (st.caps.power.available) {
+    const [lo, hi] = clampW(m, st);
+    const pw = st.settings.power;
+    const p = pw.profiles[key];
+    if (!pw.enabled || !pw.per_game || !p || p.mode !== "custom" || !p.auto || p.tdp !== hi || p.min_tdp !== lo || p.target_fps !== m.target)
+      out.push("power");
+  }
+  if ((st.settings.smooth?.games?.[key]?.fps ?? OFF) !== (m.cap ?? OFF)) out.push("frame rate cap");
+  const fan = st.settings.fan;
+  if (fan.enabled && st.caps.fan.available) {
+    const own = fan.per_game ? [key, ...(fan.per_power ? [`${key}:ac`] : [])].map((k) => fan.profiles[k]) : [undefined];
+    if (own.some((f) => !f || f.full_speed || f.curve.join() !== FAN_PRESETS[m.fan].join())) out.push("fan");
+  }
+  return out;
 }
 
 /** Apply a mode to a game. Power and fan first (they take effect at once), then the frame cap

@@ -1,4 +1,4 @@
-import { ButtonItem, DialogButton, Field, Focusable, PanelSection, PanelSectionRow } from "@decky/ui";
+import { ButtonItem, ConfirmModal, DialogButton, Field, Focusable, PanelSection, PanelSectionRow, showModal } from "@decky/ui";
 import { FC, ReactNode, useRef, useState } from "react";
 import { FaChevronLeft } from "react-icons/fa";
 import { useQuickAccessVisible } from "@decky/api";
@@ -11,7 +11,7 @@ export const PLUGIN_NAME = "Legion Go Toolbox";
 export const ACCENT = "#f2f2f2";   // Dot theme: white marks, red only for what needs a look
 export const WARN = "#ff5a5f";
 
-/** An information row, in a soft blue box (amber when it warns). The box sits inside the
+/** An information row, in an outlined card (red outline when it warns). The box sits inside the
  *  Field: Steam gives a Field negative side margins, so a box around one is overrun.
  *  focusable lets the controller stop on it, for longer text the panel should scroll to. */
 export const Info: FC<{ label: ReactNode; children?: ReactNode; warn?: boolean; focusable?: boolean }> = ({
@@ -280,42 +280,47 @@ export function useOnce(fn: () => void): () => void {
   };
 }
 
-/** A row that opens a page: name, a line of what is set now, and a chevron. */
-export const NavRow: FC<{ label: ReactNode; sub?: ReactNode; warn?: boolean; onClick: () => void }> = ({
+/** Asks before something that cannot be taken back with the same button. */
+export function ask(title: string, text: string, ok: string, onOK: () => void): void {
+  showModal(<ConfirmModal strTitle={title} strDescription={text} strOKButtonText={ok} onOK={onOK} />);
+}
+
+/** A row that opens a page: name, a line of what is set now, and a chevron.
+ *  page: the page's id, so the focus can return to this row (see index.tsx). */
+export const NavRow: FC<{ label: ReactNode; sub?: ReactNode; warn?: boolean; page?: string; onClick: () => void }> = ({
   label,
   sub,
   warn,
+  page,
   onClick,
 }) => {
   const open = useOnce(onClick);
   return (
     <PanelSectionRow>
-      <Field
-        label={
-          <span>
-            {warn && <span className="dot-reddot" />}
-            {label}
-          </span>
-        }
-        description={sub}
-        onActivate={open}
-        onClick={open}
-        highlightOnFocus
-        focusable
-        bottomSeparator="none"
-      >
-        <span style={{ color: "#8a8a8a", fontSize: 18 }}>›</span>
-      </Field>
+      <div data-page={page}>
+        <Field
+          label={
+            <span>
+              {warn && <span className="dot-reddot" />}
+              {label}
+            </span>
+          }
+          description={sub}
+          onActivate={open}
+          onClick={open}
+          highlightOnFocus
+          focusable
+          bottomSeparator="none"
+        >
+          <span style={{ color: "#8a8a8a", fontSize: 18 }}>›</span>
+        </Field>
+      </div>
     </PanelSectionRow>
   );
 };
 
-/** A small grey group title over rows. */
-export const Group: FC<{ children: ReactNode }> = ({ children }) => (
-  <div className="dot-label" style={{ margin: "12px 4px 4px" }}>
-    {children}
-  </div>
-);
+/** A small grey title over a section's rows. Inside the PanelSection, so it lines up with them. */
+export const Group: FC<{ children: ReactNode }> = ({ children }) => <div className="lgo-group">{children}</div>;
 
 /** A page inside a tab: B or the back row returns to the tab's list.
  *  In Decky's own tab B never closes the menu: straight back. In a QuickTab tab B may also close the whole
@@ -343,13 +348,14 @@ export const SubPage: FC<{ title: string; back: () => void; children: ReactNode 
     onCancelActionDescription="Back"
   >
     <PanelSection>
-      <PanelSectionRow>
-        <ButtonItem layout="below" onClick={back}>
-          <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <FaChevronLeft size={12} /> {title}
+      <div className="lgo-back">
+        <DialogButton onClick={back}>
+          <span className="lgo-back-arrow">
+            <FaChevronLeft size={11} />
           </span>
-        </ButtonItem>
-      </PanelSectionRow>
+          <span className="dot-title">{title}</span>
+        </DialogButton>
+      </div>
     </PanelSection>
     {children}
   </Focusable>

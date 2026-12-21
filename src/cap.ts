@@ -1,5 +1,5 @@
 import { Settings, setSmoothGame, smoothPlan } from "./backend";
-import { addPrefix, hasPrefix, readLaunchOptions, removePrefix, writeLaunchOptions } from "./launchOptions";
+import { addPrefix, hasPrefix, launchOptionsExclusive, readLaunchOptions, removePrefix, writeLaunchOptions } from "./launchOptions";
 
 export const OFF = 0;
 export const FG_AUTO = 0;
@@ -13,7 +13,16 @@ type Games = Settings["smooth"]["games"];
 
 /** Set (or with OFF remove) one game's frame cap: launch options first, then the plugin's
  *  record. Returns the backend's settings and whether the new cap applies at once. */
-export async function setCap(
+export function setCap(
+  games: Games,
+  appId: number,
+  name: string,
+  fps: number,
+): Promise<{ settings: Settings; now: boolean }> {
+  return launchOptionsExclusive(() => setCapNow(games, appId, name, fps));
+}
+
+async function setCapNow(
   games: Games,
   appId: number,
   name: string,

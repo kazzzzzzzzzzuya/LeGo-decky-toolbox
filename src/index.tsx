@@ -1,7 +1,6 @@
-import { Router, Tabs, gamepadTabbedPageClasses, staticClasses } from "@decky/ui";
+import { DialogButton, Focusable, GamepadButton, quickAccessControlsClasses, Router, staticClasses } from "@decky/ui";
 import { definePlugin } from "@decky/api";
-import { FC, ReactNode, useEffect, useRef, useState } from "react";
-import { FaEllipsisH, FaGamepad, FaTabletAlt } from "react-icons/fa";
+import { FC, useEffect, useRef, useState } from "react";
 import { GiToolbox } from "react-icons/gi";
 
 import { menuState, onResume, onSuspend, setRunningApp } from "./backend";
@@ -15,67 +14,107 @@ import { MoreTab } from "./tabs/More";
 import { watchControllerBattery } from "./padWatch";
 import { watchSteamMods } from "./tabs/System";
 import { useUpdates } from "./tabs/Updates";
+import { TABS, type Go, type Page, type Tab } from "./route";
 import { PLUGIN_NAME } from "./ui";
 
-// Dot theme (see dot.ts): black, white and grey, one red accent; tabs are a row of round outlined
-// icons, the current one filled white; each tab starts with its name in dot-matrix type.
+// Dot theme (see dot.ts): black, white and grey, one red accent. The three tabs are one switch
+// (a rounded track, the current one filled white) in the menu's own scrolling page.
 const ROOT = ".lgo-toolbox-tabs";
 const TAB_STYLES = `
   ${dotCss(ROOT)}
-  .lgo-toolbox-tabs > div > div:first-child {
-    background: #000;
-    box-shadow: none;
-    backdrop-filter: none;
+  /* Black down to the end of the menu, also under a short page (drawn only, no extra scrolling). */
+  .lgo-toolbox-tabs {
+    padding-bottom: 24px;
+    box-shadow: 0 0 0 100vmax ${DOT.bg};
+    clip-path: inset(0 0 -100vmax 0);
   }
-  .lgo-toolbox-tabs [role="tabpanel"] {
-    padding-left: 8px !important;
-    padding-right: 8px !important;
-  }
-  .lgo-toolbox-tabs .lgo-toolbox-tab-content {
-    padding-bottom: 96px;
-  }
-  .lgo-toolbox-tabs [role="tablist"] {
+  .lgo-toolbox-tabs .lgo-tabbar {
     display: flex;
-    flex-wrap: nowrap;
-    justify-content: center;
+    align-items: center;
     gap: 6px;
-    padding: 4px 6px 8px;
+    padding: 4px 12px 12px;
   }
-  .lgo-toolbox-tabs [role="tab"] {
-    flex: 1 1 0;
+  .lgo-toolbox-tabs .lgo-bumper {
+    flex: none;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 16px;
+    padding: 0 4px;
+    border-radius: 5px;
+    border: 1px solid ${DOT.line2};
+    color: ${DOT.mute};
+  }
+  .lgo-toolbox-tabs .lgo-track {
+    flex: 1;
     min-width: 0;
-    height: 36px;
+    display: flex;
     box-sizing: border-box;
-    padding-left: 4px !important;
-    padding-right: 4px !important;
+    height: 40px;
+    padding: 3px;
+    border-radius: 20px;
+    border: 1px solid ${DOT.line2};
+    background: ${DOT.card};
+  }
+  .lgo-toolbox-tabs .DialogButton.lgo-seg {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    padding: 0 !important;
     display: flex !important;
     align-items: center;
     justify-content: center;
-    border-radius: 18px !important;
-    background: transparent !important;
-    border: 1px solid ${DOT.line2} !important;
-    color: ${DOT.text} !important;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1;
+    border: 2px solid transparent !important;
+    border-radius: 17px !important;
+    color: ${DOT.mute} !important;
   }
-  .lgo-toolbox-tabs [role="tab"] svg {
-    display: block;
-    margin: 0;
-    color: ${DOT.text};
+  /* The current tab is white; focus is a red ring, so the two cannot be mistaken for each other. */
+  .lgo-toolbox-tabs .DialogButton.lgo-seg.on { background: ${DOT.text} !important; color: #000 !important; }
+  .lgo-toolbox-tabs .DialogButton.lgo-seg:not(.on).gpfocus,
+  .lgo-toolbox-tabs .DialogButton.lgo-seg:not(.on):hover { background: transparent !important; color: ${DOT.text} !important; }
+  .lgo-toolbox-tabs .DialogButton.lgo-seg.gpfocus { border-color: ${DOT.red} !important; }
+  /* The row at the top of a page: a round back arrow and the page's name. */
+  .lgo-toolbox-tabs .lgo-back .DialogButton {
+    display: flex !important;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 4px 10px 4px 4px !important;
+    border-color: transparent !important;
+    border-radius: 20px !important;
+    text-align: left;
   }
-  /* Steam dims the tab row while focus is in the page below: keep it as it is. */
-  .lgo-toolbox-tabs [role="tablist"],
-  .lgo-toolbox-tabs [role="tab"] {
-    opacity: 1 !important;
-    filter: none !important;
+  .lgo-toolbox-tabs .lgo-back .lgo-back-arrow {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    border: 1px solid ${DOT.line2};
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
-  .lgo-toolbox-tabs .lgo-header {
-    font-family: "LgoDoto", monospace;
-    font-weight: 900;
-    font-size: 22px;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    color: ${DOT.text};
-    padding: 6px 4px 8px;
-    margin: 2px 0 4px;
+  .lgo-toolbox-tabs .lgo-back .DialogButton.gpfocus,
+  .lgo-toolbox-tabs .lgo-back .DialogButton:hover { background: transparent !important; color: ${DOT.text} !important; border-color: transparent !important; }
+  .lgo-toolbox-tabs .lgo-back .DialogButton.gpfocus .lgo-back-arrow { background: ${DOT.text}; color: #000; border: 2px solid ${DOT.red}; }
+  .lgo-toolbox-tabs .lgo-back .dot-title { font-size: 16px; line-height: 1.1; text-transform: uppercase; }
+  /* Steam's section titles and the theme's group labels look the same and start where the rows do. */
+  ${[quickAccessControlsClasses?.PanelSectionTitle && `.lgo-toolbox-tabs .${quickAccessControlsClasses.PanelSectionTitle}`,
+    '.lgo-toolbox-tabs [class*="_PanelSectionTitle_"]', ".lgo-toolbox-tabs .lgo-group"].filter(Boolean).join(", ")} {
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    letter-spacing: 1.5px !important;
+    line-height: 1.3 !important;
+    text-transform: uppercase !important;
+    color: ${DOT.mute} !important;
+    margin: 4px 0 !important;
+    padding: 0 !important;
   }
   .lgo-toolbox-tabs .lgo-info {
     box-sizing: border-box;
@@ -84,7 +123,7 @@ const TAB_STYLES = `
     border-radius: 18px;
     border: 1px solid ${DOT.line};
     background: ${DOT.card};
-    margin: 3px 0;
+    margin: 5px 0;
   }
   .lgo-toolbox-tabs .lgo-info.warn {
     border-color: rgba(215, 25, 33, 0.55);
@@ -149,43 +188,26 @@ const TAB_STYLES = `
   }
 `;
 
-// The current tab, filled white with a black icon (marked through its own title, whatever Steam's
-// generated class names are, and through Steam's "Selected" class).
-const CURRENT_TAB_LOOK = `
-    background: ${DOT.text} !important;
-    border-color: ${DOT.text} !important;
-    box-shadow: none;
-    opacity: 1 !important;
-    filter: none !important;
-`;
-const currentTabStyles = () => {
-  let css = `.lgo-toolbox-tabs [role="tab"]:has(.lgo-tab-current) {${CURRENT_TAB_LOOK}}\n`;
-  css += `.lgo-toolbox-tabs .lgo-tab-current, .lgo-toolbox-tabs .lgo-tab-current svg { color: #000 !important; }\n`;
-  const selected = gamepadTabbedPageClasses?.Selected;
-  const tab = gamepadTabbedPageClasses?.Tab;
-  if (selected && tab) {
-    css += `.lgo-toolbox-tabs .${tab}.${selected} {${CURRENT_TAB_LOOK}}\n`;
-    css += `.lgo-toolbox-tabs .${tab}.${selected} svg { color: #000 !important; }\n`;
-  }
-  return css;
-};
-
-const TAB_NAMES: Record<string, string> = {
-  Game: "This game",
-  Device: "Device",
-  More: "More",
-};
-
-const wrap = (id: string, content: ReactNode) => (
-  <div className="lgo-toolbox-tab-content">
-    <div className="lgo-header">{TAB_NAMES[id] ?? id}</div>
-    {content}
+/** Game / Device / More in one track. LB and RB (named at its ends) switch as well, from anywhere. */
+const TabBar: FC<{ tab: Tab; go: Go }> = ({ tab, go }) => (
+  <div className="lgo-tabbar">
+    <span className="lgo-bumper">LB</span>
+    <Focusable className="lgo-track" flow-children="horizontal">
+      {TABS.map((t) => (
+        <DialogButton key={t} className={t === tab ? "lgo-seg on" : "lgo-seg"} preferredFocus={t === tab} onClick={() => go(t)}>
+          {t}
+        </DialogButton>
+      ))}
+    </Focusable>
+    <span className="lgo-bumper">RB</span>
   </div>
 );
 
 const Content: FC = () => {
   const { state, error } = useStore();
-  const [tab, setTab] = useState("Game");
+  const [route, setRoute] = useState<{ tab: Tab; page: Page | null }>({ tab: "Game", page: null });
+  const { tab, page } = route;
+  const go: Go = (nextTab, nextPage = null) => setRoute({ tab: nextTab, page: nextPage });
   const [updates, checking, check] = useUpdates();
   // The menu slows the game (MAKO pauses): the backend keeps the frame rate from just before it opened.
   const visible = usePanelVisible();
@@ -195,11 +217,12 @@ const Content: FC = () => {
     void menuState(visible).catch(() => undefined);
   }, [visible]);
 
-  // The gyro bars (on a page under More) want quicker updates; everything else is fine at 1 Hz.
   useEffect(() => {
     void load();
     return () => flushWrites();
   }, []);
+  // The gyro page's bars want quicker updates; everything else is fine at 1 Hz.
+  const fast = page === "gyro";
   useEffect(() => {
     const id = setInterval(
       () => {
@@ -207,48 +230,66 @@ const Content: FC = () => {
         if (!visibleRef.current) return;
         void refreshStatus();
       },
-      tab === "More" ? 500 : 1000,
+      fast ? 500 : 1000,
     );
     return () => clearInterval(id);
-  }, [tab]);
+  }, [fast]);
 
-  if (!state) {
-    return (
-      <div style={{ padding: "16px" }}>
-        {error ? `Backend not reachable: ${error}` : "Loading…"}
-      </div>
-    );
-  }
-
-  const icon = (id: string, node: ReactNode, label: string) => (
-    <span
-      className={id === tab ? "lgo-tab-current" : undefined}
-      style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 10.5, letterSpacing: 1.5, textTransform: "uppercase" }}
-    >
-      {node}
-      {label}
-    </span>
-  );
-  const tabs = [
-    { id: "Game", title: icon("Game", <FaGamepad size={16} />, "Game"), content: wrap("Game", <GameTab go={setTab} updates={updates} />) },
-    { id: "Device", title: icon("Device", <FaTabletAlt size={15} />, "Device"), content: wrap("Device", <DeviceTab />) },
-    {
-      id: "More",
-      title: icon("More", <FaEllipsisH size={15} />, "More"),
-      content: wrap("More", <MoreTab updates={updates} checking={checking} check={check} />),
-    },
-  ];
+  // What had the focus goes away with its page: put the focus where one would look for it. A new tab: its
+  // name in the bar; a page: its back row; back from a page: the row that opened it.
+  const top = useRef<HTMLDivElement | null>(null);
+  const last = useRef(route);
+  useEffect(() => {
+    const was = last.current;
+    last.current = route;
+    const root = top.current?.parentElement;
+    if (!root || was === route) return;
+    const spot = page
+      ? ".lgo-back"
+      : was.tab === tab && was.page
+        ? `[data-page="${was.page}"]`
+        : ".lgo-track .on";
+    const el = root.querySelector<HTMLElement>(spot);
+    const target = el?.matches("button, [tabindex]") ? el : el?.querySelector<HTMLElement>("button, [tabindex]");
+    target?.focus();
+    if (page || was.tab !== tab) root.querySelector(".lgo-tabbar")?.scrollIntoView({ block: "nearest" });
+  }, [route]);
 
   return (
-    <div
+    <Focusable
+      noFocusRing
       className="lgo-toolbox-tabs"
-      style={{ height: "95%", width: "300px", position: "fixed", marginTop: "-12px", overflow: "hidden" }}
+      onButtonDown={(evt: { detail?: { button?: number; is_repeat?: boolean }; stopPropagation?: () => void }) => {
+        const b = evt?.detail?.button;
+        if (b !== GamepadButton.BUMPER_LEFT && b !== GamepadButton.BUMPER_RIGHT) return;
+        evt.stopPropagation?.();
+        if (evt.detail?.is_repeat) return;
+        const step = b === GamepadButton.BUMPER_RIGHT ? 1 : TABS.length - 1;
+        go(TABS[(TABS.indexOf(tab) + step) % TABS.length]);
+      }}
     >
       {/* 1 px high, so it has a size whenever the panel is on screen (see panel.ts) */}
-      <div ref={(el) => panel.attach(el)} style={{ height: 1, marginBottom: -1 }} />
-      <style>{TAB_STYLES + currentTabStyles()}</style>
-      <Tabs activeTab={tab} onShowTab={(next: string) => setTab(next)} tabs={tabs} />
-    </div>
+      <div
+        ref={(el) => {
+          top.current = el;
+          panel.attach(el);
+        }}
+        style={{ height: 1, marginBottom: -1 }}
+      />
+      <style>{TAB_STYLES}</style>
+      {!state ? (
+        <div style={{ padding: 16, overflowWrap: "anywhere" }}>
+          {error ? `The plugin's backend does not answer yet, trying again… (${error})` : "Loading…"}
+        </div>
+      ) : (
+        <>
+          <TabBar tab={tab} go={go} />
+          {tab === "Game" && <GameTab go={go} updates={updates} />}
+          {tab === "Device" && <DeviceTab page={page} go={go} />}
+          {tab === "More" && <MoreTab page={page} go={go} updates={updates} checking={checking} check={check} />}
+        </>
+      )}
+    </Focusable>
   );
 };
 

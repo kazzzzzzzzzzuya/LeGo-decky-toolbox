@@ -188,7 +188,7 @@ class Hub(object):
         caps["power"] = cap(known and self.limits.available(),
                             not_legion if not known else self.limits.unavailable_reason())
         caps["smooth"] = cap(bool(fps_probe.find_sockets()),
-                             "Smooth mode only works in Gaming Mode")
+                             "It only works in Gaming Mode")
         if caps["smooth"]["available"]:
             self.display_info(refresh=True)
         caps["fps"] = cap(bool(fps_probe.find_sockets()) and FpsMonitor.find_python() is not None,
@@ -197,7 +197,7 @@ class Hub(object):
             caps["fan"] = cap(False, "Fan curves are only supported on the Legion Go (83E1)")
         else:
             caps["fan"] = cap(self.fan.available(),
-                              "Needs the acpi_call kernel module: Home tab → Install acpi_call")
+                              "Needs the acpi_call kernel module: More → Fan curve → Install acpi_call")
         charge = self.charge.status() if known else {"available": False, "error": not_legion}
         caps["charge_limit"] = cap(charge["available"], charge.get("error"))
         caps["power_led"] = cap(self.led.available, self.led.error)

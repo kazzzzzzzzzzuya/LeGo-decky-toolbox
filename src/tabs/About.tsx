@@ -11,8 +11,9 @@ import {
   resetSettings,
   restoreSettings,
 } from "../backend";
-import { replaceGyroSettings, replaceSettings, useStore } from "../store";
-import { Info, PLUGIN_NAME } from "../ui";
+import { OFF, setCap } from "../cap";
+import { currentState, replaceGyroSettings, replaceSettings, useStore } from "../store";
+import { ask, Info, PLUGIN_NAME } from "../ui";
 import type { Updates } from "../backend";
 import { UpdateRows } from "./Updates";
 
@@ -80,8 +81,23 @@ export const AboutSection: FC<{ updates: Updates | null; checking: boolean; chec
   };
   const onReset = async () => {
     try {
+      // The caps are in the games' launch options too: take them out while it is still known which.
+      const caps = Object.entries(state.settings.smooth?.games ?? {});
+      const left: string[] = [];
+      for (const [key, g] of caps) {
+        try {
+          const now = currentState()?.settings.smooth?.games ?? {};
+          replaceSettings((await setCap(now, Number(key), g.name, OFF)).settings);
+        } catch {
+          left.push(g.name || `App ${key}`);
+        }
+      }
       replaceSettings(await resetSettings());
-      toast("Power, fan, light and button settings were reset.");
+      toast(
+        left.length
+          ? `Settings were reset. The frame rate cap is still in the launch options of ${left.join(", ")}: clear it in the game's Properties.`
+          : "Hardware settings were reset.",
+      );
     } catch (e) {
       toast(`Reset failed: ${e}`);
     }
@@ -128,16 +144,25 @@ export const AboutSection: FC<{ updates: Updates | null; checking: boolean; chec
         {note && <Info label="Backup">{note}</Info>}
       </PanelSection>
       <PanelSection title="About">
-        <Info label="Device">
-          {MODELS[status.model] ? `${MODELS[status.model]} (${status.model})` : status.model || "Unknown"}
+        <Info label={`Version ${state.version}`}>
+          {MODELS[status.model] ? `${MODELS[status.model]} (${status.model})` : status.model || "Unknown device"}
         </Info>
-        <Info label="Version">{state.version}</Info>
         {state.restored_backup && (
           <Info label="Settings">Brought back from your backup of {state.restored_backup}, since none were found at start.</Info>
         )}
         <UpdateRows updates={updates} checking={checking} check={check} />
         <PanelSectionRow>
-          <ButtonItem layout="below" onClick={onReset}>
+          <ButtonItem
+            layout="below"
+            onClick={() =>
+              ask(
+                "Reset the hardware settings?",
+                "Power, fan, lights, buttons, caps and battery goals go back to how the plugin was installed, saved games included. Gyro, sound and sleep settings stay.",
+                "Reset",
+                () => void onReset(),
+              )
+            }
+          >
             Reset hardware settings
           </ButtonItem>
         </PanelSectionRow>
@@ -160,7 +185,7 @@ export const AcpiSection: FC = () => {
     }
   };
   return (
-    <PanelSection title="Firmware access (acpi_call)">
+    <PanelSection title="Fan support (acpi_call)">
       {acpi.running ? (
         <Info label={acpi.step ?? "Working"}>
           {acpi.log.length ? acpi.log[acpi.log.length - 1] : "Starting…"} Keep the device on and online; this takes

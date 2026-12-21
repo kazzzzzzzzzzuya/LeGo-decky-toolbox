@@ -26,7 +26,7 @@ import {
   systemUpdate,
 } from "../backend";
 import { usePanelVisible } from "../panel";
-import { Check, Fold, Info, Pills, PLUGIN_NAME, Stat, Stats, Toggle } from "../ui";
+import { ask, Check, Fold, Info, Pills, PLUGIN_NAME, Stat, Stats, Toggle } from "../ui";
 
 type Patch = { eq?: Partial<SystemSettings["eq"]>; sleep?: Partial<SystemSettings["sleep"]> };
 
@@ -76,6 +76,20 @@ export const SystemTab: FC<{ part?: "speakers" | "sleep" | "steam" }> = ({ part 
   // Sliders send while they move; the EQ restarts on each change, so wait for the thumb to rest.
   const [tone, setTone] = useState<{ bass: number; treble: number } | null>(null);
   const toneTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const toneWaiting = useRef<{ bass: number; treble: number } | null>(null);
+  const saveTone = () => {
+    if (toneTimer.current) clearTimeout(toneTimer.current);
+    const next = toneWaiting.current;
+    toneWaiting.current = null;
+    if (next)
+      void systemUpdate({ eq: next })
+        .then(setSt)
+        .catch((e) => toast(`Could not save: ${e}`))
+        .then(() => {
+          if (!toneWaiting.current) setTone(null);
+        });
+  };
+  useEffect(() => saveTone, []);     // leaving the page right after moving a slider still saves it
 
   const refresh = () =>
     systemState()
@@ -91,10 +105,7 @@ export const SystemTab: FC<{ part?: "speakers" | "sleep" | "steam" }> = ({ part 
     void loadSnaps();
     if (!visible) return;
     const id = setInterval(() => void refresh(), 2000);
-    return () => {
-      clearInterval(id);
-      if (toneTimer.current) clearTimeout(toneTimer.current);
-    };
+    return () => clearInterval(id);
   }, [visible]);
 
   if (!st) return <Info label={error ? "Backend not reachable" : "Loading…"}>{error}</Info>;
@@ -108,9 +119,8 @@ export const SystemTab: FC<{ part?: "speakers" | "sleep" | "steam" }> = ({ part 
     const next = { ...toneNow, [k]: v };
     setTone(next);
     if (toneTimer.current) clearTimeout(toneTimer.current);
-    toneTimer.current = setTimeout(() => {
-      void set({ eq: next }).then(() => setTone(null));
-    }, 700);
+    toneWaiting.current = next;
+    toneTimer.current = setTimeout(saveTone, 700);
   };
 
   const onCheck = async () => {
@@ -171,7 +181,7 @@ export const SystemTab: FC<{ part?: "speakers" | "sleep" | "steam" }> = ({ part 
   return (
     <>
       {show("speakers") && (
-      <PanelSection title="Speakers">
+      <PanelSection>
         {!eq.available ? (
           <Info label="Speaker EQ is not available" warn>
             {eq.reason}
@@ -180,7 +190,7 @@ export const SystemTab: FC<{ part?: "speakers" | "sleep" | "steam" }> = ({ part 
           <>
             <PanelSectionRow>
               <Toggle
-                label="Speaker EQ"
+                label="Better speakers"
                 description={EQ_STATE[eq.state] ?? eq.state}
                 checked={settings.eq.enabled}
                 onChange={(v) => void set({ eq: { enabled: v } })}
@@ -234,7 +244,7 @@ export const SystemTab: FC<{ part?: "speakers" | "sleep" | "steam" }> = ({ part 
       )}
 
       {show("sleep") && (
-      <PanelSection title="Sleep">
+      <PanelSection>
         {sleep.last ? (
           <Stats>
             <Stat
@@ -302,7 +312,14 @@ export const SystemTab: FC<{ part?: "speakers" | "sleep" | "steam" }> = ({ part 
               ))}
             </Info>
             <PanelSectionRow>
-              <ButtonItem layout="below" onClick={() => void sleepClear().then(setSt)}>
+              <ButtonItem
+                layout="below"
+                onClick={() =>
+                  ask("Clear the sleep history?", "The measured sleeps and their average are removed.", "Clear", () =>
+                    void sleepClear().then(setSt).catch((e) => toast(`Could not clear: ${e}`)),
+                  )
+                }
+              >
                 Clear the sleep history
               </ButtonItem>
             </PanelSectionRow>
@@ -431,7 +448,7 @@ export function watchSteamMods(): () => void {
         if (r?.overall !== "fail") return;
         const names = r.items.filter((i) => !i.ok && i.id !== "steam").map((i) => i.label).join(", ");
         toast(
-          `${r.updated_since_good ? "Steam updated: " : ""}${names || "a Steam mod"} is not working. See More → Steam mods and backups.`,
+          `${r.updated_since_good ? "Steam updated: " : ""}${names || "a Steam mod"} is not working. See More → Steam mods.`,
         );
       })
       .catch(() => undefined);

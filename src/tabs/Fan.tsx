@@ -9,7 +9,7 @@ import { FC } from "react";
 
 import { deleteFanProfile, FanProfile } from "../backend";
 import { replaceSettings, update, useStore } from "../store";
-import { ACCENT, ErrorRow, Fold, Info, Toggle, Unavailable } from "../ui";
+import { ACCENT, ask, ErrorRow, Fold, Info, Toggle, Unavailable } from "../ui";
 
 const TEMPS = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
 // Lenovo's minimum curve for the Legion Go: nothing below it is accepted.
@@ -130,15 +130,9 @@ export const FanTab: FC = () => {
 
   if (!caps.fan.available) {
     return (
-      <PanelSection title="Fan">
+      <PanelSection>
         {reading && <Info label="Now">{reading}</Info>}
         <Unavailable cap={caps.fan} what="A custom fan curve">
-          <div>
-            The Legion Go only accepts a fan curve through a Lenovo firmware call that needs the
-            acpi_call kernel module. This plugin does not install kernel modules. If you install it
-            yourself (for example with Legion Center's "Install Fan Support"), the curve editor
-            appears here.
-          </div>
           <div>Until then the fan follows the firmware's own curve for the chosen power mode.</div>
         </Unavailable>
       </PanelSection>
@@ -147,7 +141,7 @@ export const FanTab: FC = () => {
 
   return (
     <>
-      <PanelSection title="Fan">
+      <PanelSection>
         <PanelSectionRow>
           <Toggle
             label="Custom fan curve"
@@ -263,7 +257,7 @@ export const FanTab: FC = () => {
             <PanelSection title="Saved fan settings">
               <PanelSectionRow>
                 <Field
-                  description="Select one to remove it; that case then uses the general setting again."
+                  description="Select one to remove it."
                   padding="compact"
                   bottomSeparator="none"
                 />
@@ -273,7 +267,11 @@ export const FanTab: FC = () => {
                   <ButtonItem
                     layout="below"
                     description={profileSummary(f.profiles[key])}
-                    onClick={() => void removeProfile(key)}
+                    onClick={() =>
+                      ask(`Remove ${keyLabel(key, f.profiles, f.per_power)}?`, "It then uses the general fan setting again.", "Remove", () =>
+                        void removeProfile(key),
+                      )
+                    }
                   >
                     {keyLabel(key, f.profiles, f.per_power)}
                   </ButtonItem>

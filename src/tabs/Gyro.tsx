@@ -5,7 +5,7 @@ import {
   PanelSection,
   PanelSectionRow,
   SliderField } from "@decky/ui";
-import { Toggle } from "../ui";
+import { ask, PLUGIN_NAME, Toggle } from "../ui";
 import { toaster } from "@decky/api";
 import { FC, useState } from "react";
 
@@ -22,7 +22,6 @@ import type {
 } from "../gyro_types";
 import { replaceGyroSettings, updateGyro, useStore } from "../store";
 
-const PLUGIN_NAME = "Legion Go Toolbox";
 /** Rotation below this (deg/s) is treated as "at rest" by the bars. */
 const REST_NOISE_DPS = 3;
 
@@ -375,8 +374,6 @@ export const GyroTab: FC = () => {
   const settings = state.gyro.settings;
   const defaults: Settings | null = state.gyro.defaults;
   const status = state.gyro.status;
-  const version = "";
-  const error: string | null = null;
   const update = updateGyro;
 
   const onReset = async () => {
@@ -455,11 +452,6 @@ export const GyroTab: FC = () => {
             />
           </PanelSectionRow>
           {autoToggle}
-          {error && (
-            <PanelSectionRow>
-              <Field label="Error" description={error} padding="compact" />
-            </PanelSectionRow>
-          )}
           {(["right", "left"] as const).map((name) => (
             <PanelSectionRow key={name}>
               <Field
@@ -553,11 +545,6 @@ export const GyroTab: FC = () => {
           <Field label="Motion server (DSU)" description={serverLine(status)} padding="compact" />
         </PanelSectionRow>
         {modeToggle}
-        {error && (
-          <PanelSectionRow>
-            <Field label="Error" description={error} padding="compact" />
-          </PanelSectionRow>
-        )}
       </PanelSection>
 
       <SlotSection {...slotProps("right")} />
@@ -620,20 +607,12 @@ export const GyroTab: FC = () => {
           />
         </PanelSectionRow>
         <PanelSectionRow>
-          <ButtonItem layout="below" onClick={onReset}>
+          <ButtonItem layout="below" onClick={() =>
+              ask("Reset the gyro?", "All gyro settings and both controllers' calibration are removed.", "Reset", () => void onReset())
+            }>
             Reset to defaults
           </ButtonItem>
         </PanelSectionRow>
-        {version && (
-          <PanelSectionRow>
-            <Field
-              label="Version"
-              description={`${version}${status.model ? ` · device ${status.model}` : ""}`}
-              padding="compact"
-              bottomSeparator="none"
-            />
-          </PanelSectionRow>
-        )}
       </PanelSection>
     </>
   );

@@ -2,8 +2,9 @@ import { PanelSection } from "@decky/ui";
 import { FC, useEffect, useState } from "react";
 
 import { SystemState, systemState, type Updates } from "../backend";
+import type { Go, MorePage, Page } from "../route";
 import { useStore } from "../store";
-import { Group, Info, modeLabel, NavRow, SubPage } from "../ui";
+import { Group, modeLabel, NavRow, SubPage } from "../ui";
 import { AboutSection, AcpiSection } from "./About";
 import { FanTab } from "./Fan";
 import { hours, PlaytimeSection } from "./Playtime";
@@ -11,24 +12,32 @@ import { PowerTab } from "./Power";
 import { SmoothSection } from "./Smooth";
 import { SystemTab } from "./System";
 
-type Page = "power" | "cap" | "playtime" | "fan" | "steam" | "about";
-const TITLES: Record<Page, string> = {
+const TITLES: Record<MorePage, string> = {
   power: "Power and TDP",
   cap: "Frame rate cap",
   playtime: "Battery goal",
   fan: "Fan curve",
-  steam: "Steam mods and backups",
-  about: "Backup, updates, about",
+  steam: "Steam mods",
+  about: "Backup and updates",
 };
 
-/** Every detailed control, nothing removed. A change here overrides the game's mode. */
-export const MoreTab: FC<{ updates: Updates | null; checking: boolean; check: (force: boolean) => Promise<void> }> = ({
+/** Every detailed control, nothing removed. */
+export const MoreTab: FC<{
+  page: Page | null;
+  go: Go;
+  updates: Updates | null;
+  checking: boolean;
+  check: (force: boolean) => Promise<void>;
+}> = ({
+  page: at,
+  go,
   updates,
   checking,
   check,
 }) => {
   const { state } = useStore();
-  const [page, setPage] = useState<Page | null>(null);
+  const page = at && at in TITLES ? (at as MorePage) : null;
+  const open = (p: MorePage) => ({ page: p, onClick: () => go("More", p) });
   const [sys, setSys] = useState<SystemState | null>(null);
   useEffect(() => {
     if (!page) void systemState().then(setSys).catch(() => undefined);
@@ -37,8 +46,8 @@ export const MoreTab: FC<{ updates: Updates | null; checking: boolean; check: (f
 
   if (page) {
     return (
-      <SubPage title={TITLES[page]} back={() => setPage(null)}>
-        {page === "power" && <PowerTab bare />}
+      <SubPage title={TITLES[page]} back={() => go("More")}>
+        {page === "power" && <PowerTab />}
         {page === "cap" && <SmoothSection />}
         {page === "playtime" && <PlaytimeSection />}
         {page === "fan" && (
@@ -71,51 +80,45 @@ export const MoreTab: FC<{ updates: Updates | null; checking: boolean; check: (f
 
   return (
     <>
-      <Info label="Detailed controls">
-        A change here overrides the mode for this game only. Gyro and cloud saves are in the Device tab.
-      </Info>
-      <Group>This game</Group>
       <PanelSection>
-        <NavRow label="Power and TDP" sub={powerLine} warn={!!status.errors.power} onClick={() => setPage("power")} />
+        <Group>{status.app.id != null ? status.app.name || "This game" : "Performance"}</Group>
+        <NavRow label="Power and TDP" sub={powerLine} warn={!!status.errors.power} {...open("power")} />
         <NavRow
           label="Frame rate cap"
           sub={sm?.fps ? `${sm.fps} fps${sm.refresh ? ` · screen ${sm.refresh} Hz` : ""}` : "Off"}
           warn={!!status.errors.smooth}
-          onClick={() => setPage("cap")}
+          {...open("cap")}
         />
         <NavRow
           label="Battery goal"
           sub={goal ? `${goal.hours >= 24 ? "As long as possible" : hours(goal.hours)}` : "Off"}
-          onClick={() => setPage("playtime")}
+          {...open("playtime")}
         />
         <NavRow
           label="Fan curve"
-          sub={acpiMissing ? "Needs acpi_call (install on the page)" : settings.fan.enabled ? "Custom curve" : "Firmware curve"}
+          sub={acpiMissing ? "Needs a one-time install" : settings.fan.enabled ? "Custom curve" : "Firmware curve"}
           warn={!!status.errors.fan}
-          onClick={() => setPage("fan")}
+          {...open("fan")}
         />
-        <Info label="Frame generation">
-          Set in Frame Suite, in its own Quick Access panel. Smoothest on the Game tab turns it on there.
-        </Info>
       </PanelSection>
-      <Group>Device</Group>
       <PanelSection>
+        <Group>Plugin and Steam</Group>
         <NavRow
-          label="Steam mods and backups"
+          label="Steam mods"
           warn={failing.length > 0}
           sub={
             failing.length
-              ? `${failing.map((i) => i.label).join(", ")} needs a look`
+              ? `Needs a look: ${failing.map((i) => i.label).join(", ")}`
               : sys?.steam?.overall === "ok"
-                ? "All working · check, settings backups, update hold"
-                : "Check, settings backups, update hold"
+                ? "All working · backups, update hold"
+                : "Check, backups, update hold"
           }
-          onClick={() => setPage("steam")}
+          {...open("steam")}
         />
         <NavRow
-          label="Backup, updates, about"
+          label="Backup and updates"
           sub={`Version ${state.version}${updates?.newer ? ` · ${updates.latest} available` : ""}`}
-          onClick={() => setPage("about")}
+          {...open("about")}
         />
       </PanelSection>
     </>

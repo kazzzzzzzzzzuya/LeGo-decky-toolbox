@@ -44,6 +44,12 @@ class Releases(unittest.TestCase):
         self.assertEqual(len(calls), 2)
         r = u.check(force=True)
         self.assertEqual((r["ok"], r["error"]), (False, "offline"))
+        now[0] += updates.FAILED_TTL_S - 1
+        self.assertFalse(u.check()["ok"])                 # not on every opening
+        self.assertEqual(len(calls), 3)
+        now[0] += 2
+        self.assertTrue(u.check()["ok"])                  # but not kept for hours either
+        self.assertEqual(len(calls), 4)
 
 
 if __name__ == "__main__":

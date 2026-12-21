@@ -31,10 +31,10 @@
 <!-- ============================== COVER ============================== -->
 <section class="cover">
   <div class="top">
-    <div class="kicker">User manual · Version 1.0.10</div>
+    <div class="kicker">User manual · Version 1.1.0</div>
     <h1>Legion Go Toolbox</h1>
     <div class="sub">The Lenovo Legion Go's hardware controls in the Steam Quick Access menu: power and automatic TDP, fan, lights, battery, buttons and gyro.</div>
-    <div class="tabs"><span>Home</span><span>Power</span><span>Fan</span><span>Lights</span><span>Controls</span><span>Gyro</span></div>
+    <div class="tabs"><span>Game</span><span>Device</span><span>More</span></div>
   </div>
   <div class="meta"><span>For the Lenovo Legion Go (83E1) on SteamOS with Decky Loader</span><span>MIT licensed</span></div>
 </section>
@@ -46,13 +46,13 @@
     <li><span class="n">1</span><span><span class="t">Before you start</span><br><span class="d">What the plugin does, what it needs, what it will not touch</span></span></li>
     <li><span class="n">2</span><span><span class="t">Installing, updating and removing</span><br><span class="d">Decky developer mode, updates, removal</span></span></li>
     <li><span class="n">3</span><span><span class="t">Finding your way around</span><br><span class="d">Tabs, status lines, "not available" messages</span></span></li>
-    <li><span class="n">4</span><span><span class="t">Home and battery</span><br><span class="d">Overview, 80 % charge limit, reset</span></span></li>
-    <li><span class="n">5</span><span><span class="t">Power</span><br><span class="d">Power modes, TDP, Auto TDP for a frame rate, Smooth frame rate, battery playtime, per-game profiles</span></span></li>
+    <li><span class="n">4</span><span><span class="t">Battery, backup and reset</span><br><span class="d">80 % charge limit, installing acpi_call, backup, reset</span></span></li>
+    <li><span class="n">5</span><span><span class="t">Power</span><br><span class="d">Power modes, TDP, Auto TDP for a frame rate, frame rate cap, battery goal, per-game profiles</span></span></li>
     <li><span class="n">6</span><span><span class="t">Fan</span><br><span class="d">Custom curve, presets, full speed, safety limits</span></span></li>
     <li><span class="n">7</span><span><span class="t">Lights</span><br><span class="d">Stick lights, power-button light</span></span></li>
     <li><span class="n">8</span><span><span class="t">Controls</span><br><span class="d">Swapped menu buttons, back-button remapping, touchpad</span></span></li>
     <li><span class="n">9</span><span><span class="t">Gyro</span><br><span class="d">Gyro in Steam games, gyro in emulators (Wii Sports, Switch Sports)</span></span></li>
-    <li><span class="n">10</span><span><span class="t">Sound, sleep and Steam</span><br><span class="d">Speaker EQ, battery used while asleep, power-off after a long sleep, Steam update check, cloud saves</span></span></li>
+    <li><span class="n">10</span><span><span class="t">Sound, sleep and Steam</span><br><span class="d">Better speakers, battery used while asleep, power-off after a long sleep, Steam update check, cloud saves</span></span></li>
     <li><span class="n">11</span><span><span class="t">With frame generation and upscalers</span><br><span class="d">lsfg-vk 2.0, MAKO, Frame Suite, Decky-Framegen, HelixSR</span></span></li>
     <li><span class="n">12</span><span><span class="t">Troubleshooting</span><br><span class="d">Symptoms and fixes</span></span></li>
     <li><span class="n">13</span><span><span class="t">Reference</span><br><span class="d">Files, limits, what is re-applied when, credits</span></span></li>
@@ -63,7 +63,7 @@
 <section class="chapter">
   <h1><span class="chap-num">1</span>Before you start</h1>
 
-  <p>Legion Go Toolbox is a Decky Loader plugin. It puts the hardware settings Lenovo's Windows app (Legion Space) offers, plus a few extras, into the Quick Access menu of SteamOS. Everything is arranged in six tabs.</p>
+  <p>Legion Go Toolbox is a Decky Loader plugin. It puts the hardware settings Lenovo's Windows app (Legion Space) offers, plus a few extras, into the Quick Access menu of SteamOS. Everything is arranged in three tabs: Game, Device and More.</p>
 
   <h2>Three promises</h2>
   <ul>
@@ -92,7 +92,7 @@
     <tr><td><b>Custom fan curve</b></td><td><b>The <code>acpi_call</code> module - SteamOS does not include it; More → Fan curve installs it</b></td></tr>
   </table>
 
-  <div class="warn"><b>One controller of each thing.</b> Two plugins steering the same hardware keep overwriting each other. Remove (or switch off) SimpleDeckyTDP, Legion Center, HueSync, DeckyPlumber and LegionGoRemapper before using the matching tab here. Also turn off Steam's own <i>TDP limit</i> in the Performance menu if you manage power.</div>
+  <div class="warn"><b>One controller of each thing.</b> Two plugins steering the same hardware keep overwriting each other. Remove (or switch off) SimpleDeckyTDP, Legion Center, HueSync, DeckyPlumber and LegionGoRemapper before using the matching page here. Also turn off Steam's own <i>TDP limit</i> in the Performance menu if you manage power.</div>
 </section>
 
 <!-- ============================== 2 ============================== -->
@@ -112,7 +112,7 @@
   <p>Start a game, open the plugin: the <b>Game</b> tab shows what is happening and asks how the game should run. Pick one of the three modes; that is all most games need. Set-once things (charge limit, speakers, buttons) are on the <b>Device</b> tab.</p>
 
   <h2>Update</h2>
-  <p>The plugin looks for new releases itself. When there is one, <b>Update to …</b> appears at the top of the Game tab and above <b>Check for updates</b> in <b>More → Backup, updates, about</b>: press it and confirm Decky's prompt; Decky checks the download and reloads the plugin. <b>More → Backup, updates, about</b> has <b>Check for updates</b> and <b>Install another version</b>, one list for going back as well. Your settings are kept.</p>
+  <p>The plugin looks for new releases itself. When there is one, <b>Update to …</b> appears at the top of the Game tab and above <b>Check for updates</b> in <b>More → Backup and updates</b>: press it and confirm Decky's prompt; Decky checks the download and reloads the plugin. <b>More → Backup and updates</b> has <b>Check for updates</b> and <b>Install another version</b>, one list for going back as well. Your settings are kept.</p>
   <div class="note"><b>Coming from 2.x:</b> the version numbers started again at 1.0.0 with the three-tab layout. Install 1.0.0 once by hand (the release zip, or <i>Install another version</i>, which lists it as older). Your settings stay; later updates are offered as usual.</div>
 
   <h2>Remove</h2>
@@ -123,13 +123,13 @@
 <section class="chapter">
   <h1><span class="chap-num">3</span>Finding your way around</h1>
 
-  <p>The plugin opens on <b>Game</b>. Switch tabs with <kbd>LB</kbd> / <kbd>RB</kbd> or by tapping them along the top. Rows with <b>›</b> open a page; <b>B</b> or the top row goes back. Closed sections marked <b>▾</b> open when selected and remember it.</p>
+  <p>The plugin opens on <b>Game</b>. The three tabs are one switch at the top, the current one filled white. <kbd>LB</kbd> / <kbd>RB</kbd> move through them from anywhere, also from inside a page; tapping or selecting a name works too. Rows with <b>›</b> open a page; <b>B</b> or the round arrow at its top goes back to the row you came from. A red dot marks a row that needs a look, and the red alert on the Game tab opens the page the problem belongs to. Closed sections marked <b>▾</b> open when selected and remember it.</p>
 
   <table>
     <tr><th>Tab</th><th>What it holds</th></tr>
     <tr><td class="k">Game</td><td>What is happening now (frame rate, watts, hours left), a red alert only when something broke, and one choice per game: <b>Longest battery</b>, <b>Balanced</b> or <b>Smoothest</b>.</td></tr>
     <tr><td class="k">Device</td><td>Set-once settings: stop charging at 80 %, power-off after a long sleep, better speakers, each controller's battery (left and right; read only, once a minute while the gyro for emulators is off; a note at 15 % and 5 % while detached), buttons, lights, gyro (Steam games and emulators), cloud saves.</td></tr>
-    <tr><td class="k">More</td><td>Every detailed control: power and TDP, frame rate cap, battery goal, fan curve, Steam mods and backups, backup / updates / about. A change here overrides the game's mode for that game.</td></tr>
+    <tr><td class="k">More</td><td>Every detailed control: power and TDP, frame rate cap, battery goal, fan curve, Steam mods, backup and updates. When a setting here no longer matches the game's mode, the Game tab says what differs; choosing the mode again goes back to it.</td></tr>
   </table>
 
   <h2>One choice per game</h2>
@@ -140,35 +140,29 @@
     <tr><td class="k">Balanced</td><td>60 fps</td><td>8–20 W, aims at 60 fps</td><td>quiet</td><td>off</td></tr>
     <tr><td class="k">Smoothest</td><td>none</td><td>10–25 W, aims at 60 fps</td><td>cooler</td><td>on: Frame Suite's Boost</td></tr>
   </table>
-  <p>* Only while the custom fan curve is on; otherwise the firmware's curve. The frame cap goes into the game's launch options: restart the game once. Smoothest asks Frame Suite to turn its Boost on, which starts with the game's next start; if you switch it off in Frame Suite it stays off until you pick another mode. The hours shown per mode are learned while the game runs in that mode on battery. The frame rate on the Game tab is the one from just before you opened the menu ("Before menu"): the open menu slows the game and pauses MAKO's frame generation.</p>
+  <p>* Only while the custom fan curve is on; otherwise the firmware's curve. The frame cap goes into the game's launch options: restart the game once. Smoothest asks Frame Suite to turn its Boost on, which starts with the game's next start; if you switch it off in Frame Suite it stays off until you pick another mode. The hours shown per mode are learned while the game runs in that mode on battery. The frame rate on the Game tab is the one from just before you opened the menu ("fps before menu"): the open menu slows the game and pauses MAKO's frame generation.</p>
   <p>The chapters that follow describe the pages under <b>Device</b> and <b>More</b>, where the same settings can be changed one by one.</p>
 
   <h2>Reading the screens</h2>
   <ul>
     <li><b>"… is not available"</b> - the device or SteamOS cannot do this. The text underneath names the reason, and where there is a way to get it, says how.</li>
-    <li><b>Problem</b> (orange) - the last change did not take effect; the text is what the hardware or system reported.</li>
+    <li><b>Problem</b> (red) - the last change did not take effect; the text is what the hardware or system reported.</li>
     <li><b>Now</b> - what the hardware is actually doing at this moment, read from the device, not what was requested.</li>
   </ul>
-  <p>Changes are saved as you make them; there is no Save button.</p>
+  <p>Changes are saved as you make them; there is no Save button. If one could not be saved, a message says so and the switch goes back to what is really set.</p>
 </section>
 
 <!-- ============================== 4 ============================== -->
 <section class="chapter">
-  <h1><span class="chap-num">4</span>Home and battery</h1>
-
-  <h2>Overview</h2>
-  <p>Five rows - Power, Fan, Lights, Buttons, Gyro - each show a one-line summary, for example <i>Custom · 12 W · auto · 60 fps</i>. If a module has a problem, its row shows that instead. Select a row to open its tab.</p>
-
-  <h2>This game</h2>
-  <p>Below the overview, a row with the running game's name opens and closes a summary of everything the plugin applies to that game: its power profile (with Auto TDP's target, the current watts and the watts it remembered), the Smooth frame rate with frame generation and screen rate, the fan setting in use, and the controller type Steam sees. Select a line to change it in its tab. Closed, the row shows the two most important lines.</p>
+  <h1><span class="chap-num">4</span>Battery, backup and reset</h1>
 
   <h2>Battery</h2>
-  <p>Shows the charge level, whether it is charging, the watts flowing out of (or into) the battery and the time left at that rate, for example <i>88% · Discharging · 21.4 W · about 1 h 50 min left</i>. This is where you see what Auto TDP saves.</p>
-  <h3>Limit charge to 80 %</h3>
-  <p>Turns on the battery's <i>Long Life</i> mode: charging stops at about 80 %. Worth it if the Legion Go spends a lot of time on the charger. The setting is stored in the firmware and survives reboots; turn it off before a long trip to get a full charge.</p>
+  <p>The Game tab shows the watts drawn from the battery and the time left at that rate; plugged in, it shows the power limit and the charge level instead. This is where you see what Auto TDP saves.</p>
+  <h3>Stop charging at 80 %</h3>
+  <p>On the Device tab. Turns on the battery's <i>Long Life</i> mode: charging stops at about 80 %. Worth it if the Legion Go spends a lot of time on the charger. The setting is stored in the firmware and survives reboots; turn it off before a long trip to get a full charge.</p>
 
-  <h2>Firmware access (acpi_call)</h2>
-  <p>Shown only while the <code>acpi_call</code> kernel module is missing. <b>Install acpi_call</b> builds it on the device and loads it; the custom fan curve and full speed work right after.</p>
+  <h2>Fan support (acpi_call)</h2>
+  <p>On More → Fan curve, shown only while the <code>acpi_call</code> kernel module is missing. <b>Install acpi_call</b> builds it on the device and loads it; the custom fan curve and full speed work right after.</p>
   <table>
     <tr><th>Question</th><th>Answer</th></tr>
     <tr><td class="k">What it needs</td><td>Internet, about 4 GB of free space on the internal drive during the build (freed afterwards), several minutes. The row shows the current step.</td></tr>
@@ -179,10 +173,10 @@
   <div class="note">The installer's steps are tested, but it has not been run on a Legion Go yet. A module that is already installed (Legion Center, Bazzite) is simply used.</div>
 
   <h2>Backup</h2>
-  <p><b>Back up settings</b> writes every setting and profile of the plugin - power and fan profiles, Smooth caps, lights, buttons, controller types, gyro tuning - to <code>legion-go-toolbox-backup.json</code> in your home folder. <b>Restore from backup</b> (select twice) replaces the current settings with it and applies them. <b>Delete backup</b> (select twice) removes the file; your current settings stay. Copy the file to another Legion Go to carry your setup over. The gyro's calibration is not part of it: calibrate once after restoring.</p>
+  <p>On More → Backup and updates. <b>Back up settings</b> writes every setting and profile of the plugin - power and fan profiles, frame rate caps, lights, buttons, controller types, gyro tuning - to <code>legion-go-toolbox-backup.json</code> in your home folder. <b>Restore from backup</b> (select twice) replaces the current settings with it and applies them. <b>Delete backup</b> (select twice) removes the file; your current settings stay. Copy the file to another Legion Go to carry your setup over. The gyro's calibration is not part of it: calibrate once after restoring.</p>
 
-  <h2>About</h2>
-  <p><b>Reset hardware settings</b> returns Power, Fan, Lights, Battery and Controls to their defaults (all off, Steam Deck controller, default swap layout). It does not touch the gyro's calibration and tuning - those have their own reset in the gyro pages's advanced options.</p>
+  <h2>Reset</h2>
+  <p><b>Reset hardware settings</b> asks first, takes the frame rate caps out of the games' launch options and returns Power, Fan, Lights, Battery and Controls to their defaults (all off, Steam Deck controller, default swap layout). It does not touch the gyro's calibration and tuning - those have their own reset in the gyro page's advanced options.</p>
 </section>
 
 <!-- ============================== 5 ============================== -->
@@ -240,11 +234,11 @@
   <h2>Separate settings per game</h2>
   <p>With this on, the profile you edit belongs to the game that is running, and is used whenever that game runs. Games without their own profile use the default one. <b>Use the default for this game</b> deletes the game's profile.</p>
 
-  <h2 style="break-before: page">Smooth frame rate</h2>
-  <p>A steady average is not enough for a smooth picture: every frame has to arrive at the same interval. Uneven frames are what you see as jitter even at 60 fps. Smooth mode sets this up per game.</p>
+  <h2 style="break-before: page">Frame rate cap</h2>
+  <p>A steady average is not enough for a smooth picture: every frame has to arrive at the same interval. Uneven frames are what you see as jitter even at 60 fps. The frame rate cap sets this up per game.</p>
   <ol class="steps">
-    <li>Start the game and open More → Power and TDP.</li>
-    <li>Under <b>Smooth frame rate</b> choose a cap, for example <i>60 fps · screen 60 Hz</i> or <i>72 fps · screen 144 Hz</i>.</li>
+    <li>Start the game and open More → Frame rate cap.</li>
+    <li>Choose a cap, for example <i>60 fps · screen 60 Hz</i> or <i>72 fps · screen 144 Hz</i>.</li>
     <li>Quit and start the game again once - the cap goes into its launch options. From then on, changing the cap or frame generation applies while the game runs.</li>
     <li>In Steam's Performance menu set <b>Framerate limit</b> off for this game, and switch off the game's own frame limiter and V-Sync.</li>
     <li>Using lsfg-vk frame generation? <b>Frame generation</b> below the cap reads its multiplier by itself (chapter 11).</li>
@@ -256,15 +250,15 @@
     <tr><td class="k">Matching refresh rate</td><td>While the game runs the screen switches to a rate the cap divides evenly, so each frame stays on screen for the same time: 30 and 60 fps at 60 Hz, 36, 72 and 144 fps at 144 Hz. The other caps in the list (45, 50, 90, 100, 120) are offered too, marked <i>screen 144 Hz, uneven</i>: they do not divide 60 or 144 Hz, so the screen runs at its highest rate and some frames stay on screen a little longer. gamescope's own limiter stays off, so limiters never stack. The refresh rate is handed back when the game closes.</td></tr>
     <tr><td class="k">Auto TDP</td><td>Aims at the cap and judges the slowest frame of each half second, not only the average. It does not cut power while frames arrive unevenly, and adds power when they keep arriving late. Unevenness the screen causes itself (90 fps at 144 Hz holds every other frame one refresh longer) is not counted, and unevenness that a few more watts do not fix (frame generation, shader stutter) stops adding power for a few minutes instead of climbing to the maximum.</td></tr>
   </table>
-  <p>The <b>Now</b> line shows the measured frame rate and the slowest frame; the closer the two, the smoother. Smooth mode puts its settings at the very start of the launch options, so wrapper commands such as lsfg-vk's <code>~/lsfg</code> or <code>gamemoderun</code> keep working. Your own launch options are kept, and turning Smooth mode off removes exactly what it added. HelixSR, Decky-Framegen and similar plugins keep working; Decky-Framegen and Steam ROM Manager replace the whole launch options when they apply, and More → Power and TDP then offers <b>Add the cap again</b>. For emulators from Steam ROM Manager prefer the emulator's own frame limiter: MangoHud's limiter cannot reach Flatpak apps. <b>Games with Smooth mode</b> lists every game with a cap.</p>
-  <div class="note"><b>Limits.</b> Stutter from shader compilation or loading comes from the game itself and cannot be removed by a limiter. Smooth mode works in Gaming Mode only.</div>
+  <p>The <b>Now</b> line shows the measured frame rate and the slowest frame; the closer the two, the smoother. The plugin puts its settings at the very start of the launch options, so wrapper commands such as lsfg-vk's <code>~/lsfg</code> or <code>gamemoderun</code> keep working. Your own launch options are kept, and turning the cap off removes exactly what it added. HelixSR, Decky-Framegen and similar plugins keep working; Decky-Framegen and Steam ROM Manager replace the whole launch options when they apply, and More → Frame rate cap then offers <b>Add the cap again</b>. For emulators from Steam ROM Manager prefer the emulator's own frame limiter: MangoHud's limiter cannot reach Flatpak apps. <b>Games with a cap</b> lists them all.</p>
+  <div class="note"><b>Limits.</b> Stutter from shader compilation or loading comes from the game itself and cannot be removed by a limiter. The cap works in Gaming Mode only.</div>
 
-  <h2>Battery playtime</h2>
+  <h2>Battery goal</h2>
   <p>Choose how long the running game should last on battery, for example <b>4 h</b>, or <b>As long as possible</b>. The section first shows how long the battery lasts at the current draw and the <b>longest this game can reach</b> from the current charge at your lowest frame rate. That estimate learns what the game draws at each power limit while you play on battery and gets more exact over time.</p>
   <p>With a goal, the plugin works out a power budget - energy left ÷ hours to go - and checks the battery's real draw against it every few seconds. It gives up as little as possible, in this order:</p>
   <ol class="steps">
     <li><b>Power limit.</b> Too much drawn: the TDP comes down a watt or a few at a time. Plenty to spare for two minutes: it goes back up.</li>
-    <li><b>Frame rate, evenly.</b> When the game cannot keep its Smooth cap on that budget, the cap steps to the next even one the screen divides (60 → 48 → 36 → 30), never below your <b>Lowest frame rate</b> (30 by default). Your own cap stays as you set it; the lower one is only used while the goal needs it.</li>
+    <li><b>Frame rate, evenly.</b> When the game cannot keep its frame rate cap on that budget, the cap steps to the next even one the screen divides (60 → 48 → 36 → 30), never below your <b>Lowest frame rate</b> (30 by default). Your own cap stays as you set it; the lower one is only used while the goal needs it.</li>
     <li><b>Frame generation, with Frame Suite.</b> With Frame Suite installed and lsfg-vk set up, the first step down is "half the frames, doubled by lsfg-vk" instead: 60 → 30 × 2 = 60 on screen, for far less power. Frame Suite prepares lsfg-vk for the game (off until needed); lsfg-vk picks that up from the game's <b>next start</b>, and from then on it is switched on and off while you play. If even that is too much, frame generation's own cost goes too.</li>
     <li><b>Your lowest frame rate wins.</b> If the goal is out of reach at that rate, the plugin says so and makes the battery last as long as it can without going lower.</li>
   </ol>
@@ -276,7 +270,7 @@
     <tr><td class="k">Count from now again</td><td>Starts the goal's hours again without changing it.</td></tr>
   </table>
   <p>The count runs only while the game runs on battery. On the charger everything goes back to your own settings and the count waits; after charging by 10 % or more it starts again. Setting a goal switches <b>Manage power</b> on. The Game tab shows the goal's time to go.</p>
-  <div class="tip"><b>Set a Smooth frame rate first.</b> Without one only the power limit is lowered, and the frame rate falls unevenly instead of stepping to an even cap. Screen brightness counts too: the screen alone draws several watts.</div>
+  <div class="tip"><b>Set a frame rate cap first.</b> Without one only the power limit is lowered, and the frame rate falls unevenly instead of stepping to an even cap. Screen brightness counts too: the screen alone draws several watts.</div>
   <div class="note">Not verified on a device yet.</div>
 
   <h2>CPU boost</h2>
@@ -451,7 +445,7 @@
   </div>
 
   <h3 style="break-before: page">Advanced options</h3>
-  <p>Turn on <b>Advanced options</b> at the bottom of the tab for per-slot settings. Turning it off again only hides them; if anything was changed the simple view offers <b>Use default settings</b>.</p>
+  <p>Turn on <b>Advanced options</b> at the bottom of the page for per-slot settings. Turning it off again only hides them; if anything was changed the simple view offers <b>Use default settings</b>.</p>
   <table>
     <tr><th>Setting</th><th>What it does</th></tr>
     <tr><td class="k">Enabled</td><td>Switch one slot off; a controller's sensor is powered only while something uses it</td></tr>
@@ -470,11 +464,11 @@
 <section class="chapter">
   <h1><span class="chap-num">10</span>Sound, sleep and Steam</h1>
 
-  <p>The last tab (sliders icon). Three separate things, each off or read-only until you use it.</p>
+  <p>Sound, Sleep and Cloud saves are pages of the Device tab; Steam mods is under More. Each is off or read-only until you use it.</p>
 
-  <h2>Speaker EQ</h2>
+  <h2>Better speakers (Speaker EQ)</h2>
   <p>SteamOS plays the speakers without the sound processing Windows gives them, so they sound thin and harsh. <b>Speaker EQ</b> puts an equaliser in front of the built-in speakers only: headphones, Bluetooth and USB audio never get it, and it comes back by itself when they are disconnected. Pick a <b>Sound</b> (Balanced, Voice and dialogue, More bass, Flat) and adjust <b>Bass</b> and <b>Treble</b>. The presets are starting points tuned by ear, not measurements.</p>
-  <p>Your volume stays where it was. Nothing is written to SteamOS or to your PipeWire settings: the EQ is a separate PipeWire client the plugin runs, and switching it off removes it. If another EQ (EasyEffects, for example) is found, the tab says so, because two EQs stack.</p>
+  <p>Your volume stays where it was. Nothing is written to SteamOS or to your PipeWire settings: the EQ is a separate PipeWire client the plugin runs, and switching it off removes it. If another EQ (EasyEffects, for example) is found, the page says so.</p>
 
   <h2>Sleep</h2>
   <p><b>Battery used while asleep</b> shows each sleep longer than a minute: how long, the battery level before and after, and percent per hour, plus the average.</p>
@@ -514,19 +508,19 @@
   <h2>HelixSR (upscaling only)</h2>
   <ol class="steps">
     <li>Install HelixSR for the game with its plugin as usual.</li>
-    <li>Use Smooth mode and Auto TDP exactly as described in chapter 5. Both keep HelixSR's launch settings.</li>
+    <li>Use the frame rate cap and Auto TDP exactly as described in chapter 5. Both keep HelixSR's launch settings.</li>
   </ol>
   <p>Because the game renders fewer pixels, Auto TDP settles at fewer watts for the same frame rate - the main gain.</p>
 
-  <h2>lsfg-vk 2.0: Smooth mode with frame generation</h2>
+  <h2>lsfg-vk 2.0: a frame rate cap with frame generation</h2>
   <p>One limiter does the whole job. MangoHud's limiter usually comes <i>after</i> lsfg-vk (decky-lsfg-vk installs lsfg-vk in your user folder, which Vulkan loads first), so it sees the generated frames too. The plugin therefore sets it to the frame rate on screen - cap × multiplier, 120 for 60 × 2 - and the game itself settles at the cap. Where MangoHud comes first (lsfg-vk installed system-wide), it caps the game's own frames instead; the plugin tells the two apart from where each is installed. Turning Smooth mode off lifts the cap at once, also in a running game.</p>
   <ol class="steps">
-    <li>In decky-lsfg-vk turn it on for the game with the multiplier you want, for example <b>2×</b>, and leave its <b>Base FPS cap</b> <i>off</i>. More → Power and TDP warns <i>Two frame limiters</i> when it is on.</li>
-    <li>More → <b>Smooth frame rate</b>: choose the game's cap, for example <i>60</i>.</li>
+    <li>In decky-lsfg-vk turn it on for the game with the multiplier you want, for example <b>2×</b>, and leave its <b>Base FPS cap</b> <i>off</i>. More → Frame rate cap warns <i>Two frame limiters</i> when it is on.</li>
+    <li>More → <b>Frame rate cap</b>: choose the game's cap, for example <i>60</i>.</li>
     <li><b>Frame generation</b> below it stays on <i>Auto</i>: the plugin reads the game's multiplier from lsfg-vk's own settings (<code>~/.config/lsfg-vk/conf.toml</code>) and shows it, for example <i>Auto · lsfg-vk 2× · 60 → 120 fps</i>. A multiplier changed in decky-lsfg-vk is followed within seconds, even while the game runs.</li>
     <li>Steam's Framerate limit off. The plugin sets the screen rate for the final rate, and Auto TDP aims at it (120) instead of the cap.</li>
   </ol>
-  <p>Prefer a fixed value? Choose <i>Off</i> or <i>2×-4×</i> instead of Auto. More → Power and TDP says when it differs from lsfg-vk's setting. The plugin only reads lsfg-vk's files and never changes them.</p>
+  <p>Prefer a fixed value? Choose <i>Off</i> or <i>2×-4×</i> instead of Auto. More → Frame rate cap says when it differs from lsfg-vk's setting. The plugin only reads lsfg-vk's files and never changes them.</p>
   <table>
     <tr><th>Cap × multiplier</th><th>On screen</th><th>Legion Go screen (60 / 144 Hz)</th></tr>
     <tr><td>30 × 2</td><td>60</td><td>Even at 60 Hz</td></tr>
@@ -539,18 +533,18 @@
   <p>MAKO's adaptive mode holds a frame rate on screen, for example 72, and generates whatever the game does not make, up to a set number of times. The plugin reads that target from Frame Suite, so there is nothing to set:</p>
   <table>
     <tr><th>Part</th><th>With MAKO adaptive</th></tr>
-    <tr><td class="k">Smooth frame rate</td><td>Puts the screen at a rate the target divides (72 → 144 Hz). Its own cap is not used; the limiter only backs MAKO up at the target.</td></tr>
+    <tr><td class="k">Frame rate cap</td><td>Puts the screen at a rate the target divides (72 → 144 Hz). Its own cap is not used; the limiter only backs MAKO up at the target.</td></tr>
     <tr><td class="k">Auto TDP</td><td>Aims at MAKO's target: the least power that keeps it on screen. MAKO uses its generated frames before watts are added, never more than its most generated frames.</td></tr>
     <tr><td class="k">Battery playtime</td><td>Moves only the power limit: MAKO already trades real for generated frames as power drops.</td></tr>
   </table>
-  <p>MAKO's fixed mode (2×, 3×) counts like any frame generation: the cap times the frames. A fixed <b>Frame generation</b> setting in Smooth mode wins over MAKO. With lsfg-vk on for the same game, lsfg-vk counts (and Frame Suite warns about two frame generators).</p>
+  <p>MAKO's fixed mode (2×, 3×) counts like any frame generation: the cap times the frames. A fixed <b>Frame generation</b> setting on that page wins over MAKO. With lsfg-vk on for the same game, lsfg-vk counts (and Frame Suite warns about two frame generators).</p>
   <div class="tip"><b>Choose the target in Frame Suite:</b> 72 or 144 on the Legion Go's own screen (even), 60 at 60 Hz. With at most 2× generated frames the game itself never makes fewer than half of it.</div>
   <div class="note">Not verified on a device yet.</div>
 
   <h2>Frame Suite</h2>
   <p>Frame Suite tells the plugin what it set up for each game, so there is nothing to choose here. Games it gave lsfg-vk are followed like any lsfg-vk game. For games it gave OptiScaler:</p>
   <ol class="steps">
-    <li>Choose the game's cap under <b>Smooth frame rate</b>, for example <i>60</i>, and leave <b>Frame generation</b> on <i>Auto</i>.</li>
+    <li>Choose the game's cap under <b>More → Frame rate cap</b>, for example <i>60</i>, and leave <b>Frame generation</b> on <i>Auto</i>.</li>
     <li>When you turn frame generation on in the game's own settings, also turn on <b>Frame generation is on in the game</b> for that game in Frame Suite. Within seconds, also mid-game, Auto shows <i>Auto · in-game 2× (Frame Suite) · 60 → 120 fps</i>: the cap counts the frames on screen (120), the game makes 60, and Auto TDP aims at 120.</li>
     <li>Turn that switch off again when you turn frame generation off in the game.</li>
   </ol>
@@ -560,7 +554,7 @@
   <h2>Decky-Framegen</h2>
   <p>OptiScaler generates frames inside the game, so the plugin cannot see whether frame generation is switched on. It does see Decky-Framegen's wrapper, or the DLL override of its direct patch, in the game's launch options and says so under <b>Frame generation</b>.</p>
   <ol class="steps">
-    <li>Choose the game's cap under <b>Smooth frame rate</b>, for example <i>60</i>.</li>
+    <li>Choose the game's cap under <b>More → Frame rate cap</b>, for example <i>60</i>.</li>
     <li>When you turn frame generation on in the game's own settings, set <b>Frame generation</b> to <b>2×</b>. The cap then counts the frames on screen (120), the game makes 60, and Auto TDP aims at 120.</li>
     <li>Set it back to <i>Off</i> when you turn frame generation off in the game; otherwise the game would run uncapped up to 120.</li>
   </ol>
@@ -588,7 +582,7 @@
     <tr><td>PlayStation symbols in a game</td><td>The game supports PlayStation controllers natively. Use its button-prompt setting, or give that game the Steam Deck type.</td></tr>
     <tr><td>Emulator gets no motion</td><td>Check the server address and slot; the gyro pages shows "1 emulator connected" once it works. <code>tools/dsu_monitor.py</code> prints the live data without an emulator.</td></tr>
     <tr><td>"Port 26760 is already used"</td><td>Another motion server is running (EmuDeck can install one). Stop it, or pick another port here and in the emulator.</td></tr>
-    <tr><td>Smooth mode says a limiter is already set</td><td>The game's launch options already cap the frame rate (for example lsfg-vk's frame-generation cap). Use that one, or remove it before choosing Smooth mode. Two limiters cause uneven frames.</td></tr>
+    <tr><td>The frame rate cap says a limiter is already set</td><td>The game's launch options already cap the frame rate (for example lsfg-vk's frame-generation cap). Use that one, or remove it before choosing a cap here. Two limiters cause uneven frames.</td></tr>
     <tr><td>Motion drifts</td><td>Lay the controllers down and press Calibrate.</td></tr>
     <tr><td>An axis moves the wrong way</td><td>Gyro → Advanced options → that slot → Tuning → Invert.</td></tr>
   </table>
@@ -605,7 +599,7 @@
     <tr><td>Hardware settings</td><td><code>~/homebrew/settings/Legion Go Toolbox/toolbox.json</code></td></tr>
     <tr><td>Gyro settings and calibration</td><td><code>~/homebrew/settings/Legion Go Toolbox/gyro.json</code></td></tr>
     <tr><td>Settings backup</td><td><code>~/legion-go-toolbox-backup.json</code></td></tr>
-    <tr><td>Smooth mode's cap files</td><td><code>~/.config/lgo-toolbox/smooth/</code></td></tr>
+    <tr><td>Frame rate cap files</td><td><code>~/.config/lgo-toolbox/smooth/</code></td></tr>
     <tr><td>Battery playtime's requests to Frame Suite</td><td><code>~/.config/lgo-toolbox/framegen.json</code></td></tr>
     <tr><td>acpi_call module built on the device</td><td><code>~/homebrew/settings/Legion Go Toolbox/acpi_call/</code></td></tr>
     <tr><td>Logs</td><td><code>~/homebrew/logs/Legion Go Toolbox/</code></td></tr>

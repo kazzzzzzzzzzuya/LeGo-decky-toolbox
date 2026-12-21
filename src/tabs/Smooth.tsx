@@ -6,7 +6,7 @@ import { setSmoothGame } from "../backend";
 import { FG_AUTO, FGMOD_RE, OFF, setCap } from "../cap";
 import { hasPrefix, readLaunchOptions } from "../launchOptions";
 import { replaceSettings, useStore } from "../store";
-import { ErrorRow, Info, PLUGIN_NAME, Unavailable } from "../ui";
+import { ask, ErrorRow, Info, PLUGIN_NAME, Unavailable } from "../ui";
 
 const FG_CHOICES = [FG_AUTO, 1, 2, 3, 4];
 // Auto TDP's target list, with 36 in place of 40: doubled by frame
@@ -89,8 +89,8 @@ export const SmoothSection: FC = () => {
         body:
           fps === OFF
             ? games[String(appId)]?.prefix.includes("MANGOHUD_CONFIGFILE=")
-              ? `Smooth mode off for ${name}. The cap is lifted now.`
-              : `Smooth mode off for ${name}. Restart the game to remove the cap.`
+              ? `Frame rate cap off for ${name}, from now.`
+              : `Frame rate cap off for ${name}. Restart the game to remove it.`
             : moved
               ? `${name}: the cap now updates live (frame generation, cap changes). Restart the game once.`
               : now
@@ -141,7 +141,7 @@ export const SmoothSection: FC = () => {
   if (!caps.smooth?.available && Object.keys(games).length === 0) {
     return (
       <PanelSection>
-        <Unavailable cap={caps.smooth} what="Smooth mode" />
+        <Unavailable cap={caps.smooth} what="A frame rate cap" />
       </PanelSection>
     );
   }
@@ -276,11 +276,11 @@ export const SmoothSection: FC = () => {
       {current && lsfg?.base_cap ? (
         <Info label="Two frame limiters" warn>
           decky-lsfg-vk's Base FPS cap ({lsfg.base_cap}) is on for this game. Turn it off there:
-          Smooth mode already caps the game at {current.fps}, and two limiters cause uneven frames.
+          This cap already holds the game at {current.fps}, and two limiters cause uneven frames.
         </Info>
       ) : null}
       {app.id == null && (
-        <Info label="Start a game">Smooth mode is set per game while it runs.</Info>
+        <Info label="Start a game">The cap is set per game while it runs.</Info>
       )}
 
       {current && wiped && (
@@ -322,8 +322,8 @@ export const SmoothSection: FC = () => {
         <>
           <PanelSectionRow>
             <Field
-              label="Games with Smooth mode"
-              description="Select one to turn it off for that game."
+              label="Games with a cap"
+              description="Select one to remove its cap."
               padding="compact"
               bottomSeparator="none"
             />
@@ -333,7 +333,11 @@ export const SmoothSection: FC = () => {
               <ButtonItem
                 layout="below"
                                 description={label(g.fps, g.fg > 1 ? g.fg : 1)}
-                onClick={() => void apply(Number(key), g.name || `App ${key}`, OFF)}
+                onClick={() =>
+                  ask(`Remove the cap of ${g.name || `App ${key}`}?`, `It is held at ${g.fps} fps now.`, "Remove", () =>
+                    void apply(Number(key), g.name || `App ${key}`, OFF),
+                  )
+                }
               >
                 {g.name || `App ${key}`}
               </ButtonItem>
